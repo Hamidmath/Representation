@@ -1,4 +1,4 @@
-"""Extract an ordered outer boundary using Otsu thresholding."""
+"""Decode, rotate, and extract ordered boundaries from color images."""
 
 from collections import Counter
 from pathlib import Path
@@ -138,6 +138,45 @@ def trace_otsu_bytes(data, view):
         qc_flags=";".join(flags),
     )
     return (points, metadata)
+
+
+def decode_scan(data):
+    flags = cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION
+    image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), flags)
+    require(
+        image is not None
+        and image.ndim == 3
+        and (image.shape[2] == 3)
+        and (image.dtype == np.uint8),
+        "Expected an 8-bit leaf scan",
+    )
+    return image
+
+
+def rotate_decoded_scan(image, angle):
+    """Rotate a scan on a padded white canvas and encode a lossless TIFF."""
+    h, w = image.shape[:2]
+    center = ((w - 1) / 2, (h - 1) / 2)
+    rotation = cv2.getRotationMatrix2D(center, float(angle), 1.0)
+    corners = np.array(
+        [[-0.5, -0.5], [w - 0.5, -0.5], [w - 0.5, h - 0.5], [-0.5, h - 0.5]]
+    )
+    transformed = corners @ rotation[:, :2].T + rotation[:, 2]
+    minimum = np.floor(transformed.min(axis=0))
+    maximum = np.ceil(transformed.max(axis=0))
+    size = tuple((maximum - minimum + 8).astype(int))
+    rotation[:, 2] += 4 - minimum
+    rotated = cv2.warpAffine(
+        image,
+        rotation,
+        size,
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=(255, 255, 255),
+    )
+    valid, encoded = cv2.imencode(".tif", rotated, [cv2.IMWRITE_TIFF_COMPRESSION, 5])
+    require(valid, "Could not encode the lossless rotated TIFF")
+    return encoded.tobytes()
 
 
 def main():
