@@ -1,6 +1,6 @@
 We introduce a rotation-invariant representation for 2D shapes and periodic signals.
 
-We compare our representations at multiple resolutions with max-filter banks (the only randomized method in our comparison), Zahn–Roskies Fourier amplitudes, Zernike moments, and Hu moments on the datasets listed below.
+We compare our representations at multiple resolutions with [max-filter banks](https://doi.org/10.1007/s10208-024-09656-9) (the only randomized method in our comparison), [Zahn–Roskies Fourier amplitudes](https://doi.org/10.1109/TC.1972.5008949), [Zernike moments](https://doi.org/10.1364/JOSA.70.000920), and [Hu moments](https://doi.org/10.1109/TIT.1962.1057692) on the datasets listed below.
 
 SQUID data:
 
