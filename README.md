@@ -40,4 +40,4 @@ We compare our representations at multiple resolutions with [max-filter banks](h
 
 1. X. Liu, J.-M. Morel, and R. Y. He. [BézierFormer: Affine-Invariant Shape Classification via Control Point Attention](https://doi.org/10.1007/s10851-026-01322-9). Journal of Mathematical Imaging and Vision, 68(4), Article 35, 2026.
 
-For installation and instructions to reproduce the experiments, see [REPRODUCE.md](REPRODUCE.md).
+For installation and instructions to reproduce the experiments, see `REPRODUCE.md`.

@@ -6,7 +6,7 @@ Install the package from this directory in a Python 3.11+ environment:
 python -m pip install -e .
 ```
 
-The dataset links are in [README.md](README.md). Download the original datasets separately. For ETH-80, download and extract the [original contour archive](https://datasets.d2.mpi-inf.mpg.de/eth80/eth80-contours.tgz). Keep the original files unchanged. The shape protocols contain dataset order, hashes, split indices, and augmentation parameters, but no images. The supplied hashes check that the same inputs and transformations are used. StarLightCurves archives with changed array values generate a warning.
+The dataset links are in `README.md`. Download the original datasets separately. For ETH-80, download and extract the [original contour archive](https://datasets.d2.mpi-inf.mpg.de/eth80/eth80-contours.tgz). Keep the original files unchanged. The shape protocols contain dataset order, hashes, split indices, and augmentation parameters, but no images. The supplied hashes check that the same inputs and transformations are used. StarLightCurves archives with changed array values generate a warning.
 
 Run all experiments with the original data directories:
 
