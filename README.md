@@ -1,6 +1,6 @@
 We introduce a fast, rotation-invariant vector representation for 2D shapes and periodic signals that incorporates moment information of all orders at the chosen discretization. Under the stated conditions, the underlying discretized signal can be recovered up to the representation's inherent invariances. The resulting vectors can be used directly with standard downstream models for classification, clustering, and similarity search.
 
-We compare our representations at multiple resolutions with [max-filter banks](https://doi.org/10.1007/s10208-024-09656-9) (the only randomized descriptor in our comparison), [the full bispectrum](https://doi.org/10.1007/s10851-012-0330-6), [Zahn–Roskies Fourier amplitudes](https://doi.org/10.1109/TC.1972.5008949) in two variants, [Zernike moments](https://doi.org/10.1364/JOSA.70.000920), and published [neural classifier results](https://doi.org/10.1007/s10851-026-01322-9).
+We compare our representations at multiple resolutions with [max-filter banks](https://doi.org/10.1007/s10208-024-09656-9) (the only randomized descriptor in our comparison), [the full bispectrum](https://doi.org/10.1007/s10851-012-0330-6), [Zahn–Roskies Fourier amplitudes](https://doi.org/10.1109/TC.1972.5008949) in two variants, [Zernike moments](https://doi.org/10.1364/JOSA.70.000920), and published results for neural models, including [BézierFormer](https://doi.org/10.1007/s10851-026-01322-9).
 
 **SQUID data:**
 
@@ -35,9 +35,5 @@ We compare our representations at multiple resolutions with [max-filter banks](h
 [Training images](https://storage.googleapis.com/cvdf-datasets/mnist/train-images-idx3-ubyte.gz) · [Training labels](https://storage.googleapis.com/cvdf-datasets/mnist/train-labels-idx1-ubyte.gz) · [Test images](https://storage.googleapis.com/cvdf-datasets/mnist/t10k-images-idx3-ubyte.gz) · [Test labels](https://storage.googleapis.com/cvdf-datasets/mnist/t10k-labels-idx1-ubyte.gz)
 
 1. K. Zhang and J. S. Bloom. [Classification of Periodic Variable Stars with Novel Cyclic-Permutation Invariant Neural Networks](https://academic.oup.com/mnras/article/505/1/515/6262357). Monthly Notices of the Royal Astronomical Society, 2021 (Appendix A).
-
-**Neural classifier comparison:**
-
-1. X. Liu, J.-M. Morel, and R. Y. He. [BézierFormer: Affine-Invariant Shape Classification via Control Point Attention](https://doi.org/10.1007/s10851-026-01322-9). Journal of Mathematical Imaging and Vision, 68(4), Article 35, 2026.
 
 For installation and instructions to reproduce the experiments, see `REPRODUCE.md`.
