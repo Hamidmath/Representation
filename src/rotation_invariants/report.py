@@ -57,6 +57,7 @@ BOX_COLORS = {
     "boundary_sketch": ("#1C7087", "#86C6D7"),
     "radial_sketch": ("#226E56", "#90CCB3"),
     "max_filter": ("#A3532B", "#EFB38A"),
+    "full_bispectrum": ("#896512", "#E8CD83"),
     "zernike": ("#705092", "#C2A5D9"),
     "zahn_fourier": ("#924767", "#E1A3B8"),
 }
@@ -98,39 +99,11 @@ def compact_panel(fig, index, data, start, width):
     mean_x = start + width - 0.005
     panel = Bbox.from_bounds(start, 0.132, width - 0.075, 0.676)
     bounds = panel.shrunk(0.9, 0.9).anchored("C", panel)
-    dot_width = 0.12 * bounds.width
-    gap = 0.025
-    scale_start = bounds.x0 + dot_width + gap
-    ax = fig.add_axes(
-        [scale_start, bounds.y0, bounds.width - dot_width - gap, bounds.height]
-    )
-    lowest = min(
-        (float(v.min()) for k, v in data.items() if k != "full_bispectrum"),
-        default=70.0,
-    )
+    ax = fig.add_axes(bounds.bounds)
+    lowest = min((float(v.min()) for v in data.values()), default=70.0)
     lower = min(70, 5 * int(lowest // 5))
     accuracy_axis(ax, (lower, 100), range(lower, 101, 5))
     ax.set_ylim(len(COMPACT_NAMES) - 0.42, -0.6)
-    dot_axis = fig.add_axes([bounds.x0, bounds.y0, dot_width, bounds.height], sharey=ax)
-    dot_axis.set_xlim(0, 1)
-    dot_axis.tick_params(axis="x", length=0, pad=3, labelcolor=MUTED)
-    dot_axis.set_yticks([])
-    for spine in dot_axis.spines.values():
-        spine.set_visible(False)
-    dot_x = 0.5
-    gap_center = (bounds.x0 + dot_x * dot_width + scale_start) / 2
-    ax.annotate(
-        "...",
-        (gap_center, bounds.y0),
-        xycoords=fig.transFigure,
-        xytext=(0, -3),
-        textcoords="offset points",
-        ha="center",
-        va="top",
-        annotation_clip=False,
-        color=MUTED,
-        fontsize=plt.rcParams["xtick.labelsize"],
-    )
     label_pos = blended_transform_factory(fig.transFigure, ax.transData)
     fig.text(
         mean_x,
@@ -161,29 +134,6 @@ def compact_panel(fig, index, data, start, width):
         if method not in data:
             continue
         values = data[method]
-        if method == "full_bispectrum":
-            mean = values.mean()
-            dot_axis.set_xticks([dot_x], [f"{mean:.0f}"])
-            dot_axis.vlines(
-                dot_x,
-                y,
-                ax.get_ylim()[0],
-                colors="#9CA6AA",
-                linestyles=(0, (2, 2)),
-                linewidth=0.7,
-            )
-            dot_axis.plot(dot_x, y, "o", markersize=3.4, color="#896512")
-            ax.text(
-                mean_x,
-                y,
-                f"{mean:.0f}",
-                transform=label_pos,
-                ha="right",
-                va="center",
-                fontsize=8.4,
-                color=INK,
-            )
-            continue
         edge, fill = BOX_COLORS[method]
         ax.boxplot(
             values,
@@ -328,6 +278,8 @@ def summarize(output):
             row = json.loads(path.read_text())
             if row["dataset"] != dataset or row.get("folds") != 5:
                 raise ValueError(f"Incompatible result: {path}")
+            if row["method"] == "full_bispectrum" and row.get("distance_scaling") != "fit_mean":
+                continue
             key = (dataset, row["method"], row["entries"])
             values.setdefault(key, {})[row["run"]] = row["accuracy"]
     for (dataset, method, entries), runs in values.items():

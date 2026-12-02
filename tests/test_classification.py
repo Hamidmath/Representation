@@ -71,6 +71,13 @@ class ClassificationProtocol(unittest.TestCase):
         np.testing.assert_array_equal(raw_train, blocks[0][np.ix_(fit, fit)])
         np.testing.assert_array_equal(raw_test, blocks[0][np.ix_(query, fit)])
         self.assertEqual(raw_scales, [])
+        scaled_train, scaled_test, scale = c.scaled_blocks(
+            blocks[:1], fit, query, normalize_single=True)
+        self.assertEqual(scale, [float(raw_train.mean())])
+        np.testing.assert_array_equal(scaled_train, raw_train / scale[0])
+        np.testing.assert_array_equal(scaled_test, raw_test / scale[0])
+        self.assertAlmostEqual(scaled_train.mean(), 1.)
+        np.testing.assert_array_equal(blocks[0][np.ix_(fit, fit)], raw_train)
 
     def test_grid_and_tie_break(self):
         self.assertEqual(len(c.GRID), 110)
@@ -99,6 +106,22 @@ class ClassificationProtocol(unittest.TestCase):
             self.assertEqual(winner["cv_mean_percent"], 50.)
             _, resumed, _ = c.search(blocks, labels, folds, checkpoint=Path(folder))
             self.assertEqual(grid, resumed)
+            with self.assertRaisesRegex(ValueError, "fold normalization"):
+                c.search(blocks, labels, folds, checkpoint=Path(folder),
+                         normalize_single=True)
+            normalized = Path(folder) / "mean_scaled"
+            _, scaled_grid, means = c.search(
+                blocks, labels, folds, checkpoint=normalized, normalize_single=True)
+            self.assertEqual(grid, scaled_grid)
+            self.assertEqual(means, [[float(blocks[0][np.ix_(fit, fit)].mean())]
+                                     for fit, _ in folds])
+            _, resumed, resumed_means = c.search(
+                blocks, labels, folds, checkpoint=normalized, normalize_single=True)
+            self.assertEqual(scaled_grid, resumed)
+            self.assertEqual(means, resumed_means)
+            self.assertEqual(c.model_folder(folder, "full_bispectrum", 128).name,
+                             "full_bispectrum_128_mean_scaled")
+            self.assertEqual(c.model_folder(folder, "zernike", 128).name, "zernike_128")
 
 
 if __name__ == "__main__":

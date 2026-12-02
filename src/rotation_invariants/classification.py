@@ -223,10 +223,19 @@ def _gather(matrix, rows, columns):
     return out
 
 
-def scaled_blocks(blocks, fit, query, weight=0.5):
-    """Use raw distances for one block, or training-only means for two blocks."""
+def scaled_blocks(blocks, fit, query, weight=0.5, *, normalize_single=False):
+    """Scale the selected distance blocks using only the fitting partition."""
     if len(blocks) == 1:
-        return _gather(blocks[0], fit, fit), _gather(blocks[0], query, fit), []
+        fitted = _gather(blocks[0], fit, fit)
+        queried = _gather(blocks[0], query, fit)
+        if normalize_single:
+            mean = float(fitted.mean())
+            if not np.isfinite(mean) or mean <= 0:
+                raise ValueError("Training distances must have a positive finite mean")
+            fitted /= mean
+            queried /= mean
+            return fitted, queried, [mean]
+        return fitted, queried, []
     if len(blocks) != 2 or weight != 0.5:
         raise ValueError("The combined sketch uses two equally weighted blocks")
     means = []
@@ -290,7 +299,7 @@ def _kernel(values, gamma, out=None):
     return out
 
 
-def search(blocks, labels, folds, checkpoint=None):
+def search(blocks, labels, folds, checkpoint=None, *, normalize_single=False):
     """Evaluate each grid pair on the same five training/validation folds."""
     rows = [dict(C=c, gamma=gamma) for c, gamma in GRID]
     fold_means = []
@@ -302,12 +311,15 @@ def search(blocks, labels, folds, checkpoint=None):
         if previous is not None:
             if previous["fit"] != fit.tolist() or previous["validation"] != validation.tolist():
                 raise ValueError("Existing fold settings differ")
+            if previous.get("normalize_single", False) != normalize_single:
+                raise ValueError("Existing fold normalization differs")
             hits = previous["correct"]
             if (len(hits) > len(GRID) or len(hits) % len(C_VALUES)
                     or any(not 0 <= h <= len(validation) for h in hits)):
                 raise ValueError("Invalid fold checkpoint")
         if len(hits) != len(GRID):
-            train_d, val_d, means = scaled_blocks(blocks, fit, validation)
+            train_d, val_d, means = scaled_blocks(
+                blocks, fit, validation, normalize_single=normalize_single)
             if previous is not None and previous["block_means"] != means:
                 raise ValueError("Restarted fold normalization differs")
             train_kernel, val_kernel = np.empty_like(train_d), np.empty_like(val_d)
@@ -321,7 +333,8 @@ def search(blocks, labels, folds, checkpoint=None):
                     del model
                 if path is not None:
                     write_json(path, dict(fit=fit.tolist(), validation=validation.tolist(),
-                                          correct=hits, block_means=means))
+                                          correct=hits, block_means=means,
+                                          normalize_single=normalize_single))
             del train_d, val_d, train_kernel, val_kernel
         else:
             means = previous["block_means"]
@@ -337,6 +350,15 @@ def search(blocks, labels, folds, checkpoint=None):
     return max(rows, key=lambda r: r["cv_mean_percent"]), rows, fold_means
 
 
+def model_folder(output, method, entries):
+    suffix = "_mean_scaled" if method == "full_bispectrum" else ""
+    return Path(output) / "models" / f"{method}_{entries}{suffix}"
+
+
+def distance_scaling(method):
+    return {"full_bispectrum": "fit_mean", "combined": "equal_weight"}.get(method, "raw")
+
+
 def classify(dataset, output, methods=None, entries=128, runs=range(1, 21)):
     methods = select_methods(dataset, entries, methods)
     runs = tuple(runs)
@@ -348,20 +370,25 @@ def classify(dataset, output, methods=None, entries=128, runs=range(1, 21)):
     output = Path(output)
     rows = []
     for method in methods:
+        normalize_single = method == "full_bispectrum"
         blocks = distances(output, method, entries)
         for run in runs:
             labels, train, test, folds = partition(dataset, entries, run)
-            folder = output / "models" / f"{method}_{entries}" / f"run{run:02d}"
+            folder = model_folder(output, method, entries) / f"run{run:02d}"
             folder.mkdir(parents=True, exist_ok=True)
             score_path = folder / "score.json"
             if score_path.exists():
                 row = json.loads(score_path.read_text())
                 if row.get("dataset") != dataset or row.get("folds") != 5:
                     raise ValueError(f"Existing run uses different settings: {folder}")
+                if normalize_single and row.get("distance_scaling") != "fit_mean":
+                    raise ValueError(f"Existing run uses different normalization: {folder}")
             else:
-                winner, grid, fold_means = search(blocks, labels, folds, checkpoint=folder)
+                winner, grid, fold_means = search(
+                    blocks, labels, folds, checkpoint=folder, normalize_single=normalize_single)
                 c, gamma = winner["C"], winner["gamma"]
-                train_d, test_d, means = scaled_blocks(blocks, train, test)
+                train_d, test_d, means = scaled_blocks(
+                    blocks, train, test, normalize_single=normalize_single)
                 model = SVC(C=c, kernel="precomputed", cache_size=256).fit(
                     _kernel(train_d, gamma, train_d), labels[train])
                 prediction = model.predict(_kernel(test_d, gamma, test_d))
@@ -372,7 +399,8 @@ def classify(dataset, output, methods=None, entries=128, runs=range(1, 21)):
                            folds=5, candidates=len(GRID), C=c, gamma=gamma,
                            cv_mean_percent=winner["cv_mean_percent"],
                            train_views=len(train), correct=hits, test_views=len(test),
-                           accuracy=100 * hits / len(test))
+                           accuracy=100 * hits / len(test),
+                           distance_scaling=distance_scaling(method))
                 write_csv(folder / "validation.csv", grid)
                 write_json(folder / "normalization.json",
                            dict(fold_train_block_means=fold_means, refit_train_block_means=means))
@@ -385,7 +413,11 @@ def classify(dataset, output, methods=None, entries=128, runs=range(1, 21)):
         del blocks
     # Include completed runs from earlier invocations, so separate runs can be resumed.
     all_rows = [json.loads(path.read_text()) for method in methods_for(dataset, entries)
-                for path in sorted((output / "models" / f"{method}_{entries}").glob("run*/score.json"))]
+                for path in sorted(model_folder(output, method, entries).glob("run*/score.json"))]
+    for row in all_rows:
+        if row["method"] == "full_bispectrum" and row.get("distance_scaling") != "fit_mean":
+            raise ValueError("Existing bispectrum score uses different normalization")
+        row.setdefault("distance_scaling", distance_scaling(row["method"]))
     write_csv(output / f"scores_{entries}.csv", all_rows)
     summary = []
     for method in methods_for(dataset, entries):
