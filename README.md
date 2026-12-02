@@ -20,3 +20,16 @@ Swedish Leaf data:
 [Swedish Leaf dataset](https://isy.gitlab-pages.liu.se/cvl/en/datasets/swedish-leaf/) · [Download archive](https://zenodo.org/records/19663514)
 
 1. O. J. O. Söderkvist. [Computer Vision Classification of Leaves from Swedish Trees](https://urn.kb.se/resolve?urn=urn:nbn:se:liu:diva-54366). Master's thesis, Linköping University, 2001.
+
+StarLightCurves data:
+
+[StarLightCurves dataset](https://www.timeseriesclassification.com/description.php?Dataset=StarLightCurves) · [Download archive](https://www.timeseriesclassification.com/aeon-toolkit/StarLightCurves.zip)
+
+1. H. A. Dau et al. [The UCR Time Series Archive](https://doi.org/10.1109/JAS.2019.1911747). IEEE/CAA Journal of Automatica Sinica, 2019.
+2. U. Rebbapragada, P. Protopapas, C. E. Brodley, and C. Alcock. [Finding Anomalous Periodic Time Series: An Application to Catalogs of Periodic Variable Stars](https://doi.org/10.1007/s10994-008-5093-3). Machine Learning, 2009.
+
+PP-MNIST data:
+
+[MNIST dataset](https://github.com/cvdfoundation/mnist#download) · [PP-MNIST generation code](https://github.com/kmzzhang/periodicnetwork)
+
+1. K. Zhang and J. S. Bloom. [Classification of Periodic Variable Stars with Novel Cyclic-Permutation Invariant Neural Networks](https://academic.oup.com/mnras/article/505/1/515/6262357). Monthly Notices of the Royal Astronomical Society, 2021 (Appendix A).
