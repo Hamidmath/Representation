@@ -1,4 +1,4 @@
-"""Image masks and Hu moments used in the comparisons."""
+"""Image masks used in the Zernike comparison."""
 
 import cv2
 import numpy as np
@@ -32,7 +32,3 @@ def prepare_mask(image, dataset):
     )
     require(0 < int(np.count_nonzero(mask)) < mask.size, "Empty or all-foreground mask")
     return mask
-
-
-def hu_raw(mask):
-    return cv2.HuMoments(cv2.moments(mask, binaryImage=True)).reshape(7).copy()

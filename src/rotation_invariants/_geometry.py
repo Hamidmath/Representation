@@ -135,6 +135,17 @@ def boundary_sketch(angles):
     return features
 
 
+def compress_boundary(values):
+    """Drop the constant lag and retain pairwise distances under lag symmetry."""
+    values = np.asarray(values, dtype=np.float64)
+    m = values.shape[-1]
+    if m < 2:
+        raise ValueError("At least two boundary lags are required")
+    reduced = values[..., 1 : m // 2 + 1].copy()
+    reduced[..., : (m - 1) // 2] *= np.sqrt(2.0)
+    return reduced
+
+
 def boundary_descriptor(samples):
     return boundary_sketch(boundary_directions(samples))
 
