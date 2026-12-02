@@ -1,6 +1,6 @@
 We introduce a rotation-invariant representation for 2D shapes and periodic signals.
 
-We compare our representations at multiple resolutions with [max-filter banks](https://doi.org/10.1007/s10208-024-09656-9) (the only randomized method in our comparison), [Zahn–Roskies Fourier amplitudes](https://doi.org/10.1109/TC.1972.5008949), [Zernike moments](https://doi.org/10.1364/JOSA.70.000920), and [Hu moments](https://doi.org/10.1109/TIT.1962.1057692) on the datasets listed below.
+We compare our representations at multiple resolutions with [max-filter banks](https://doi.org/10.1007/s10208-024-09656-9) (the only randomized descriptor in our comparison), [the full bispectrum](https://doi.org/10.1007/s10851-012-0330-6), [Zahn–Roskies Fourier amplitudes](https://doi.org/10.1109/TC.1972.5008949) in two variants, [Zernike moments](https://doi.org/10.1364/JOSA.70.000920), and published [neural classifier results](https://doi.org/10.1007/s10851-026-01322-9).
 
 SQUID data:
 
@@ -33,3 +33,5 @@ PP-MNIST data:
 [MNIST dataset](https://github.com/cvdfoundation/mnist#download) · [PP-MNIST generation code](https://github.com/kmzzhang/periodicnetwork)
 
 1. K. Zhang and J. S. Bloom. [Classification of Periodic Variable Stars with Novel Cyclic-Permutation Invariant Neural Networks](https://academic.oup.com/mnras/article/505/1/515/6262357). Monthly Notices of the Royal Astronomical Society, 2021 (Appendix A).
+
+For installation and instructions to reproduce the experiments, see [REPRODUCE.md](REPRODUCE.md).

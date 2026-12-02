@@ -1,0 +1,13 @@
+# Versions used for the local reproduction checks (Python 3.12).
+numpy==2.4.4
+scipy==1.17.1
+scikit-learn==1.8.0
+opencv-python-headless==4.13.0.92
+shapely==2.1.2
+torch==2.11.0
+mahotas==1.4.18
+matplotlib==3.10.8
+Pillow==12.2.0
+threadpoolctl==3.6.0
+joblib==1.5.3
+filelock==3.25.2
