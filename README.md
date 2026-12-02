@@ -24,6 +24,8 @@
 
 **Overview:** We introduce a fast, rotation-invariant vector representation for 2D shapes and periodic signals that incorporates moment information of all orders at the chosen discretization. Under the stated conditions, the underlying discretized signal can be recovered up to the representation's inherent invariances. The resulting vectors can be used directly with standard downstream models for classification, clustering, and similarity search.
 
+![Rotation-invariant sketch](https://anonymous.4open.science/api/repo/fastVecRep-D91D/file/figures/figure1.png)
+
 We compare our representations at multiple resolutions with [max-filter banks](https://doi.org/10.1007/s10208-024-09656-9) (Randomized descriptor), [the full bispectrum](https://doi.org/10.1007/s10851-012-0330-6), [Zahn–Roskies Fourier amplitudes](https://doi.org/10.1109/TC.1972.5008949) in two variants, [Zernike moments](https://doi.org/10.1364/JOSA.70.000920), and published results for neural models, including [BézierFormer](https://doi.org/10.1007/s10851-026-01322-9).
 
 **[SQUID data & Download](https://www.cs.auckland.ac.nz/courses/compsci708s1c/lectures/Glect-html/demoCSS.html):**
