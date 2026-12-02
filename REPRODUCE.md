@@ -6,7 +6,7 @@ Install the package from this directory in a Python 3.11+ environment:
 python -m pip install -e .
 ```
 
-The dataset links are in [README.md](README.md). Keep the original files unchanged. The shape protocols contain dataset order, hashes, split indices, and augmentation parameters, but no images. The supplied hashes check that the same inputs and transformations are used. StarLightCurves archives with changed array values generate a warning.
+The dataset links are in [README.md](README.md). Download the original datasets separately. For ETH-80, download and extract the [original contour archive](https://datasets.d2.mpi-inf.mpg.de/eth80/eth80-contours.tgz). Keep the original files unchanged. The shape protocols contain dataset order, hashes, split indices, and augmentation parameters, but no images. The supplied hashes check that the same inputs and transformations are used. StarLightCurves archives with changed array values generate a warning.
 
 Run all experiments with the original data directories:
 
@@ -60,7 +60,7 @@ The clustering code reconstructs the fixed ten trial groups and calculates clust
 
 ## Periodic signals
 
-Use the original UCR StarLightCurves train and test files (1,000 and 8,236 curves), or pass the original dataset ZIP directly. For PP-MNIST, download the four original compressed IDX image/label files (`*-ubyte.gz`) from the MNIST link, without decompressing them. The code creates the fixed permutation and reproducible cyclic shift of each image in the original 60,000/10,000 split. No additional processed dataset is needed.
+Use the original UCR StarLightCurves train and test files (1,000 and 8,236 curves), or pass the original dataset ZIP directly. For PP-MNIST, download the four original compressed IDX image/label files (`*-ubyte.gz`) from the MNIST links, without decompressing them. The code creates the fixed permutation and reproducible cyclic shift of each image in the original 60,000/10,000 split. No additional processed dataset is needed.
 
 ```bash
 reproduce periodic --dataset starlight --data /path/to/StarLightCurves --output results/starlight
