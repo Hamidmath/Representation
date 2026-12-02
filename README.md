@@ -1,3 +1,24 @@
+## Quick start
+
+- Clone/download the project: [Download ZIP](https://anonymous.4open.science/api/repo/fastVecRep-D91D/zip) and extract it.
+- Install requirements: `python -m pip install -e .`
+- Download the publicly available datasets:
+  - SQUID: [Dataset page](https://www.cs.auckland.ac.nz/courses/compsci708s1c/lectures/Glect-html/demoCSS.html).
+  - ETH-80: [Download contours](https://datasets.d2.mpi-inf.mpg.de/eth80/eth80-contours.tgz).
+  - Swedish Leaf: [Download archive](https://zenodo.org/records/19663514).
+  - Periodic signals: [StarLightCurves](https://www.timeseriesclassification.com/aeon-toolkit/StarLightCurves.zip) and [MNIST (for PP-MNIST)](https://github.com/cvdfoundation/mnist#download).
+- Put the datasets in `data/` (or use `--data-root` for another location; see `REPRODUCE.md` for folder names).
+- Run all experiments: `python run_all.py`
+- ETH-80 neural comparison: `python run_all.py eth80-neural`
+- Swedish Leaf neural comparison: `python run_all.py leaf-neural`
+- ETH-80 compact comparison: `python run_all.py eth80-compact`
+- Swedish Leaf compact comparison: `python run_all.py leaf-compact`
+- StarLightCurves: `python run_all.py starlight`
+- PP-MNIST: `python run_all.py ppmnist`
+- SQUID fish clustering: `python run_all.py squid-clustering`
+- SQUID nearest neighbors: `python run_all.py squid-neighbors`
+- Details: `REPRODUCE.md`.
+
 We introduce a fast, rotation-invariant vector representation for 2D shapes and periodic signals that incorporates moment information of all orders at the chosen discretization. Under the stated conditions, the underlying discretized signal can be recovered up to the representation's inherent invariances. The resulting vectors can be used directly with standard downstream models for classification, clustering, and similarity search.
 
 We compare our representations at multiple resolutions with [max-filter banks](https://doi.org/10.1007/s10208-024-09656-9) (Randomized descriptor), [the full bispectrum](https://doi.org/10.1007/s10851-012-0330-6), [Zahn–Roskies Fourier amplitudes](https://doi.org/10.1109/TC.1972.5008949) in two variants, [Zernike moments](https://doi.org/10.1364/JOSA.70.000920), and published results for neural models, including [BézierFormer](https://doi.org/10.1007/s10851-026-01322-9).

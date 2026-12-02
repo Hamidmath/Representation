@@ -8,6 +8,18 @@ python -m pip install -e .
 
 The dataset links are in `README.md`. Download the original datasets separately. For ETH-80, download and extract the [original contour archive](https://datasets.d2.mpi-inf.mpg.de/eth80/eth80-contours.tgz). Keep the original files unchanged. The shape protocols contain dataset order, hashes, split indices, and augmentation parameters, but no images. The supplied hashes check that the same inputs and transformations are used. StarLightCurves archives with changed array values generate a warning.
 
+The short commands in the README run from the repository root and use this default data layout:
+
+| Dataset | Path |
+| --- | --- |
+| ETH-80 | `data/eth80-contours/` (extract the contour archive) |
+| Swedish Leaf | `data/leaf-scans/` (extract all class archives) |
+| SQUID | `data/SQUID/` (original GIFs) |
+| StarLightCurves | `data/StarLightCurves.zip` or `data/StarLightCurves/` |
+| MNIST | `data/MNIST/` (keep the four IDX gzip files compressed) |
+
+Run any selection with `python run_all.py EXPERIMENT` (the experiment names are listed in the README). With no experiment name, it runs everything. Specify `--data-root /path/to/data` to use an alternative base directory, or the individual dataset options to specify different locations. For PP-MNIST, use `--periodic-device cuda` if a CUDA GPU is available.
+
 Run all experiments with the original data directories:
 
 ```bash

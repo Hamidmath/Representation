@@ -1,4 +1,4 @@
-"""Run the paper experiments after downloading the original datasets."""
+"""Run all paper experiments, or choose one experiment by name."""
 
 import argparse
 from pathlib import Path
@@ -6,18 +6,66 @@ import subprocess
 import sys
 
 
+SHAPE_EXPERIMENTS = {
+    "eth80-compact": ("eth80", 128),
+    "eth80-neural": ("eth80", 768),
+    "leaf-compact": ("leaf", 128),
+    "leaf-neural": ("leaf", 768),
+}
+DATASET_FOLDERS = {
+    "eth80": "eth80-contours",
+    "leaf": "leaf-scans",
+    "squid": "SQUID",
+    "starlight": "StarLightCurves",
+    "ppmnist": "MNIST",
+}
+EXPERIMENTS = (
+    *SHAPE_EXPERIMENTS,
+    "squid-clustering",
+    "squid-neighbors",
+    "starlight",
+    "ppmnist",
+    "signals",
+)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for name in ("eth80", "leaf", "squid", "starlight", "ppmnist"):
-        p.add_argument("--" + name, type=Path, required=True)
+    p.add_argument(
+        "experiment", nargs="?", default="all", choices=("all", *EXPERIMENTS)
+    )
+    p.add_argument("--data-root", type=Path, default=Path("data"))
+    for name in DATASET_FOLDERS:
+        p.add_argument("--" + name, type=Path)
     p.add_argument("--output", type=Path, default=Path("results"))
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--periodic-jobs", type=int, default=1)
     p.add_argument("--periodic-device", choices=("cpu", "cuda"), default="cpu")
     args = p.parse_args()
-    for name in ("eth80", "leaf", "squid", "starlight", "ppmnist"):
-        if not getattr(args, name).exists():
-            p.error(f"Dataset path does not exist: {getattr(args, name)}")
+
+    chosen = EXPERIMENTS if args.experiment == "all" else (args.experiment,)
+    data = {
+        name: getattr(args, name) or args.data_root / folder
+        for name, folder in DATASET_FOLDERS.items()
+    }
+    if args.starlight is None and not data["starlight"].exists():
+        archive = args.data_root / "StarLightCurves.zip"
+        if archive.is_file():
+            data["starlight"] = archive
+
+    required = set()
+    for experiment in chosen:
+        if experiment in SHAPE_EXPERIMENTS:
+            required.add(SHAPE_EXPERIMENTS[experiment][0])
+        elif experiment.startswith("squid-"):
+            required.add("squid")
+        elif experiment in ("starlight", "ppmnist"):
+            required.add(experiment)
+    for name in sorted(required):
+        if not data[name].exists():
+            p.error(
+                f"Dataset path does not exist: {data[name]} (use --{name} to override)"
+            )
 
     def run(*arguments):
         subprocess.run(
@@ -32,47 +80,62 @@ def main():
             check=True,
         )
 
-    for dataset in ("eth80", "leaf"):
+    shape_experiments = [e for e in chosen if e in SHAPE_EXPERIMENTS]
+    for experiment in shape_experiments:
+        dataset, entries = SHAPE_EXPERIMENTS[experiment]
         output = args.output / dataset
-        for entries in (128, 768):
-            run(
-                "extract",
-                "--dataset",
-                dataset,
-                "--data",
-                getattr(args, dataset),
-                "--output",
-                output,
-                "--entries",
-                entries,
-            )
-            run(
-                "classify",
-                "--dataset",
-                dataset,
-                "--output",
-                output,
-                "--entries",
-                entries,
-            )
-    run("summary", "--output", args.output)
-    run("cluster", "--data", args.squid, "--output", args.output / "squid-clustering")
-    run("neighbors", "--data", args.squid, "--output", args.output / "squid-neighbors")
-    for dataset in ("starlight", "ppmnist"):
         run(
-            "periodic",
+            "extract",
             "--dataset",
             dataset,
             "--data",
-            getattr(args, dataset),
+            data[dataset],
             "--output",
-            args.output / dataset,
-            "--device",
-            "cpu" if dataset == "starlight" else args.periodic_device,
-            "--jobs",
-            args.periodic_jobs,
+            output,
+            "--entries",
+            entries,
         )
-    run("signals", "--output", args.output / "signals")
+        run(
+            "classify",
+            "--dataset",
+            dataset,
+            "--output",
+            output,
+            "--entries",
+            entries,
+        )
+    if shape_experiments:
+        run("summary", "--output", args.output)
+
+    for experiment in chosen:
+        if experiment == "squid-clustering":
+            run(
+                "cluster", "--data", data["squid"], "--output", args.output / experiment
+            )
+        elif experiment == "squid-neighbors":
+            run(
+                "neighbors",
+                "--data",
+                data["squid"],
+                "--output",
+                args.output / experiment,
+            )
+        elif experiment in ("starlight", "ppmnist"):
+            run(
+                "periodic",
+                "--dataset",
+                experiment,
+                "--data",
+                data[experiment],
+                "--output",
+                args.output / experiment,
+                "--device",
+                "cpu" if experiment == "starlight" else args.periodic_device,
+                "--jobs",
+                args.periodic_jobs,
+            )
+        elif experiment == "signals":
+            run("signals", "--output", args.output / "signals")
 
 
 if __name__ == "__main__":
