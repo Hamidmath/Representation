@@ -222,7 +222,7 @@ def summary_rows(scores):
     return result
 
 
-def plot_clustering(summary, output):
+def plot_clustering(summary, output, scores):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -230,63 +230,94 @@ def plot_clustering(summary, output):
     from matplotlib.ticker import NullLocator, PercentFormatter
 
     styles = {
-        "combined": ("Combined sketch", "#14786D", "--", "P", 6.0),
         "radial_sketch": ("Radial Sketch", "#22688A", "-", "o", 2.5),
         "boundary_sketch": ("Boundary sketch", "#865991", "-", "D", 3.6),
         "max_filter": ("Max-filter", "#AB571D", "--", "s", 4.1),
         "full_bispectrum": ("Full bispectrum", "#37714D", "-.", "^", 4.4),
         "zahn_fourier": ("Fourier amplitudes (full contour)", "#212A34", ":", "o", 8.4),
+        "combined": ("Combined sketch", "#14786D", "--", "P", 6.0),
     }
-    plt.rcParams["pdf.fonttype"] = 42
-    fig, ax = plt.subplots(figsize=(6.65, 3.75), layout="constrained")
-    for method, (label, color, line, marker, marker_size) in styles.items():
-        rows = [r for r in summary if r["method"] == method]
-        if not rows:
-            continue
-        sizes = [r["entries"] for r in rows]
-        mean = np.asarray([r["mean_percent"] for r in rows]) / 100
-        sd = np.asarray([r["sample_sd_percent"] for r in rows]) / 100
-        ax.fill_between(
+    with plt.rc_context({"pdf.fonttype": 42, "font.family": "sans-serif"}):
+        fig, ax = plt.subplots(figsize=(6.65, 3.75), layout="constrained")
+        handles = {}
+        for method, (label, color, line, marker, marker_size) in styles.items():
+            rows = [r for r in summary if r["method"] == method]
+            if not rows:
+                continue
+            sizes = [r["entries"] for r in rows]
+            mean = np.asarray([r["mean_percent"] for r in rows]) / 100
+            sd = np.asarray([r["sample_sd_percent"] for r in rows]) / 100
+            ax.fill_between(
+                sizes,
+                np.clip(mean - sd, 0, 1),
+                np.clip(mean + sd, 0, 1),
+                color=color,
+                edgecolor="none",
+                alpha=0.12,
+            )
+            marker_options = (
+                {}
+                if method == "radial_sketch"
+                else {"markerfacecolor": "none", "markeredgewidth": 0.9}
+            )
+            (handles[method],) = ax.plot(
+                sizes,
+                mean,
+                label=label,
+                color=color,
+                linestyle=line,
+                marker=marker,
+                linewidth=1.45,
+                markersize=marker_size,
+                **marker_options,
+            )
+        sizes = sorted({r["entries"] for r in summary})
+        ax.set_xscale("log", base=10)
+        ax.set_xticks(
             sizes,
-            np.clip(mean - sd, 0, 1),
-            np.clip(mean + sd, 0, 1),
-            color=color,
-            edgecolor="none",
-            alpha=0.12,
+            [f"{size:,}" for size in sizes],
+            rotation=40,
+            ha="right",
+            rotation_mode="anchor",
         )
-        ax.plot(
-            sizes,
-            mean,
-            label=label,
-            color=color,
-            linestyle=line,
-            marker=marker,
-            linewidth=1.45,
-            markersize=marker_size,
-            markerfacecolor=color if method == "radial_sketch" else "none",
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.set_xlim(sizes[0] * 0.86, sizes[-1] * 1.15)
+        ax.set_xlabel("Descriptor entries")
+        ax.tick_params(labelsize=9)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.spines[["bottom", "left"]].set_color("#56636F")
+        ax.grid(axis="y", color="#CBD5DA", linewidth=0.65)
+        ax.set_axisbelow(True)
+        lowest = min(
+            row["purity"]
+            for row in scores
+            if row["method"] in handles and row["entries"] in sizes
         )
-    sizes = sorted({r["entries"] for r in summary})
-    ax.set_xscale("log")
-    ax.set_xticks(
-        sizes,
-        [f"{size:,}" for size in sizes],
-        rotation=40,
-        ha="right",
-        rotation_mode="anchor",
-    )
-    ax.xaxis.set_minor_locator(NullLocator())
-    ax.set_xlim(sizes[0] * 0.86, sizes[-1] * 1.15)
-    ax.set_xlabel("Descriptor entries")
-    ax.set_ylabel("Cluster purity")
-    ax.set_ylim(0, 1.025)
-    ax.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.grid(axis="y", color="#CBD5DA", linewidth=0.65)
-    ax.set_axisbelow(True)
-    ax.legend(loc="lower right", frameon=False, fontsize=8.7)
-    fig.savefig(Path(output) / "clustering.pdf")
-    fig.savefig(Path(output) / "clustering.png", dpi=180)
-    plt.close(fig)
+        lower = max(0, np.floor((lowest - 0.03) * 10) / 10)
+        ax.set_yscale("linear")
+        ax.set_ylim(lower, 1.025)
+        ax.set_yticks(np.arange(lower, 1.01, 0.1))
+        ax.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        ax.set_ylabel("Cluster purity")
+        legend = [handles[m] for m in CLUSTER_METHODS if m in handles]
+        ax.legend(
+            handles=legend,
+            loc="lower right",
+            frameon=False,
+            fontsize=8.7,
+            ncol=1,
+            handlelength=2.0,
+            labelspacing=0.28,
+        )
+        fig.savefig(
+            Path(output) / "clustering.pdf",
+            metadata={
+                "Title": "SQUID clustering",
+                "Subject": "K-means initialized at the original outlines",
+            },
+        )
+        fig.savefig(Path(output) / "clustering.png", dpi=200)
+        plt.close(fig)
 
 
 def draw_shape(axis, points, query=False):
@@ -315,31 +346,74 @@ def plot_groups(originals, output):
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon
 
-    fig, axes = plt.subplots(
-        len(originals), 11, figsize=(10, len(originals) * 0.65), squeeze=False
-    )
-    for axes_row, (group, shapes) in zip(axes, originals, strict=True):
-        axes_row[0].set_axis_off()
-        axes_row[0].text(
-            0.5, 0.5, f"Group {group}", ha="center", va="center", fontsize=9
-        )
-        for axis, (fish, points) in zip(axes_row[1:], shapes, strict=True):
-            draw_shape(axis, points)
+    width, row_height = 750, 51.84
+    height = 529 - (10 - len(originals)) * row_height
+    with plt.rc_context({"pdf.fonttype": 42, "font.family": "STIXGeneral"}):
+        fig = plt.figure(figsize=(width / 72, height / 72))
+        axis = fig.add_axes([0, 0, 1, 1])
+        axis.set_xlim(0, width)
+        axis.set_ylim(0, height)
+        axis.set_axis_off()
+        for index, (group, shapes) in enumerate(originals):
+            y = height - 25.464 - index * row_height
             axis.text(
-                0.5,
-                0,
-                fish,
-                transform=axis.transAxes,
-                fontsize=6,
-                ha="center",
-                va="top",
+                6.08,
+                y - 9.2435,
+                f"Group {group}",
+                ha="left",
+                va="baseline",
+                fontsize=9.4,
+                fontweight="bold",
+                color="#132B39",
             )
-    fig.subplots_adjust(
-        left=0.01, right=0.99, top=0.99, bottom=0.03, wspace=0.08, hspace=0.28
-    )
-    fig.savefig(Path(output) / "fish_groups.pdf")
-    plt.close(fig)
+            for col, (fish, points) in enumerate(shapes):
+                x = 90.32 + col * 68.832
+                span = np.ptp(points, axis=0)
+                scale = min(62.28 / span[0], 36.36 / span[1])
+                centered = points - (points.min(axis=0) + points.max(axis=0)) / 2
+                axis.add_patch(
+                    Polygon(
+                        centered * scale + [x, y],
+                        closed=True,
+                        facecolor="#DCE9EC",
+                        edgecolor="#30505F",
+                        linewidth=0.53,
+                        joinstyle="round",
+                    )
+                )
+                axis.text(
+                    x,
+                    y - 25.77275,
+                    fish,
+                    ha="center",
+                    va="baseline",
+                    fontsize=8,
+                    color="#475C67",
+                )
+            axis.plot(
+                [5.36, 744.8],
+                [y - 31.536] * 2,
+                color="#D5DFE3",
+                linewidth=0.42,
+                solid_capstyle="butt",
+            )
+        axis.plot(
+            [5.36, 744.8],
+            [height - 5.88] * 2,
+            color="#809BA8",
+            linewidth=0.75,
+            solid_capstyle="butt",
+        )
+        fig.savefig(
+            Path(output) / "fish_groups.pdf",
+            metadata={
+                "Title": "SQUID clustering groups",
+                "Subject": "Original outlines in draw order",
+            },
+        )
+        plt.close(fig)
 
 
 def cluster(
@@ -439,7 +513,7 @@ def cluster(
         summary = summary_rows(main)
         write_csv(output / "clustering.csv", main)
         write_csv(output / "clustering_summary.csv", summary)
-        plot_clustering(summary, output)
+        plot_clustering(summary, output, main)
     if zernike:
         summary = summary_rows(zernike)
         for row in summary:
@@ -522,98 +596,110 @@ def plot_neighbors(raw, rows, queries, output):
         (row["query"], row["method"], row["rank"]): row["neighbor"] for row in rows
     }
     columns = len(QUERY_METHODS) + 2
-    plt.rcParams.update({"font.family": "serif", "pdf.fonttype": 42})
-    fig = plt.figure(figsize=(10.2, 2.825 * len(queries)))
-    grid = fig.add_gridspec(
-        1 + 4 * len(queries),
-        columns,
-        height_ratios=[0.69] + [1] * (4 * len(queries)),
-        width_ratios=[1.10, 0.38] + [1] * len(QUERY_METHODS),
-        left=0.012,
-        right=0.99,
-        bottom=0.014,
-        top=0.985,
-        wspace=0.075,
-        hspace=0.08,
-    )
-    for column, label in enumerate(("Query", "", *titles)):
-        ax = fig.add_subplot(grid[0, column])
-        ax.set_axis_off()
-        ax.text(
-            0.5,
-            0.54,
-            label,
-            ha="center",
-            va="center",
-            fontsize=11,
-            fontweight="bold",
-            color="#1B303C",
-            linespacing=1.12,
+    with plt.rc_context({"font.family": "serif", "pdf.fonttype": 42}):
+        fig = plt.figure(figsize=(10.2, 2.825 * len(queries)))
+        grid = fig.add_gridspec(
+            1 + 4 * len(queries),
+            columns,
+            height_ratios=[0.69] + [1] * (4 * len(queries)),
+            width_ratios=[1.10, 0.38] + [1] * len(QUERY_METHODS),
+            left=0.012,
+            right=0.99,
+            bottom=0.014,
+            top=0.985,
+            wspace=0.075,
+            hspace=0.08,
         )
-    for block, fish in enumerate(queries):
-        query = f"kk{fish}"
-        start = 1 + 4 * block
-        query_axis = fig.add_subplot(grid[start : start + 4, 0])
-        draw_shape(query_axis, raw[fish - 1], query=True)
-        query_axis.annotate(
-            query,
-            (0.5, 0),
-            xycoords="axes fraction",
-            xytext=(0, -5),
-            textcoords="offset points",
-            ha="center",
-            va="top",
-            fontsize=11,
-        )
-        for offset, rank_label in enumerate(("1st", "2nd", "3rd", "4th")):
-            row = start + offset
-            ax = fig.add_subplot(grid[row, 1])
+        for column, label in enumerate(("Query", "", *titles)):
+            ax = fig.add_subplot(grid[0, column])
             ax.set_axis_off()
             ax.text(
                 0.5,
-                0.5,
-                rank_label,
+                0.54,
+                label,
                 ha="center",
                 va="center",
-                fontsize=10.5,
-                color="#4B5E69",
+                fontsize=11,
+                fontweight="bold",
+                color="#1B303C",
+                linespacing=1.12,
             )
-            for col, method in enumerate(QUERY_METHODS, start=2):
-                neighbor = ranked[query, method, offset + 1]
-                draw_shape(fig.add_subplot(grid[row, col]), raw[int(neighbor[2:]) - 1])
-        y = (
-            grid[start - 1, 0].get_position(fig).y0
-            + grid[start, 0].get_position(fig).y1
+        for block, fish in enumerate(queries):
+            query = f"kk{fish}"
+            start = 1 + 4 * block
+            query_axis = fig.add_subplot(grid[start : start + 4, 0])
+            draw_shape(query_axis, raw[fish - 1], query=True)
+            query_axis.annotate(
+                query,
+                (0.5, 0),
+                xycoords="axes fraction",
+                xytext=(0, -5),
+                textcoords="offset points",
+                ha="center",
+                va="top",
+                fontsize=11,
+                fontweight="bold",
+                color="#1B303C",
+            )
+            for offset, rank_label in enumerate(("1st", "2nd", "3rd", "4th")):
+                row = start + offset
+                ax = fig.add_subplot(grid[row, 1])
+                ax.set_axis_off()
+                ax.text(
+                    0.5,
+                    0.5,
+                    rank_label,
+                    ha="center",
+                    va="center",
+                    fontsize=10.5,
+                    color="#4B5E69",
+                )
+                for col, method in enumerate(QUERY_METHODS, start=2):
+                    neighbor = ranked[query, method, offset + 1]
+                    draw_shape(
+                        fig.add_subplot(grid[row, col]), raw[int(neighbor[2:]) - 1]
+                    )
+            y = (
+                grid[start - 1, 0].get_position(fig).y0
+                + grid[start, 0].get_position(fig).y1
+            ) / 2
+            fig.add_artist(
+                Line2D(
+                    [0.012, 0.99],
+                    [y, y],
+                    transform=fig.transFigure,
+                    color="#A8B8C0",
+                    linewidth=0.8,
+                )
+            )
+        header_line = (
+            grid[0, 0].get_position(fig).y0 + grid[1, 0].get_position(fig).y1
         ) / 2
-        fig.add_artist(
-            Line2D(
-                [0.012, 0.99],
-                [y, y],
-                transform=fig.transFigure,
-                color="#A8B8C0",
-                linewidth=0.8,
+        for col in range(1, columns):
+            x = (
+                grid[1, col - 1].get_position(fig).x1
+                + grid[1, col].get_position(fig).x0
+            ) / 2
+            fig.add_artist(
+                Line2D(
+                    [x, x],
+                    [0.014, header_line],
+                    transform=fig.transFigure,
+                    color="#8798A0",
+                    linewidth=0.65,
+                    linestyle=(0, (4, 4)),
+                )
             )
+        query_ids = " and ".join(f"kk{fish}" for fish in queries)
+        fig.savefig(
+            Path(output) / "neighbors.pdf",
+            metadata={
+                "Title": f"Four nearest neighbors of {query_ids}",
+                "Subject": "SQUID at m=256",
+            },
         )
-    header_line = (
-        grid[0, 0].get_position(fig).y0 + grid[1, 0].get_position(fig).y1
-    ) / 2
-    for col in range(1, columns):
-        x = (
-            grid[1, col - 1].get_position(fig).x1 + grid[1, col].get_position(fig).x0
-        ) / 2
-        fig.add_artist(
-            Line2D(
-                [x, x],
-                [0.014, header_line],
-                transform=fig.transFigure,
-                color="#8798A0",
-                linewidth=0.65,
-                linestyle=(0, (4, 4)),
-            )
-        )
-    fig.savefig(Path(output) / "neighbors.pdf")
-    fig.savefig(Path(output) / "neighbors.png", dpi=180)
-    plt.close(fig)
+        fig.savefig(Path(output) / "neighbors.png", dpi=145)
+        plt.close(fig)
 
 
 def neighbors(data, output, queries=QUERY_FISH):
