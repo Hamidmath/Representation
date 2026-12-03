@@ -1,4 +1,4 @@
-"""Generate the SQUID radial discretization and reverse-complement illustrations."""
+"""Generate the radial discretization and neighboring-wedge illustrations."""
 
 from pathlib import Path
 
@@ -10,7 +10,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
+from matplotlib.patches import Wedge
 
 from .squid import gif_image, native_retrieval_outline
 
@@ -167,54 +167,155 @@ def plot_discretization(data, output):
     plt.close(fig)
 
 
-def plot_reverse_complement(data, output):
-    """Overlay the radial signal and its reverse complement on the same axes."""
-    polygon = _outline(data, 53)
-    theta = np.linspace(0, 2 * np.pi, 60, endpoint=False)
-    radii = np.array([_sample(polygon, t) for t in theta])
-    reverse = (2 * np.pi - theta) % (2 * np.pi)
-    roc = 1.0 - np.array([_sample(polygon, t) for t in reverse])
-    edges = np.concatenate([theta, [2 * np.pi]])
+INK = "#172A38"
+ORANGE, ORANGE_FILL = "#B56B22", "#F5D5AA"
+TEAL, TEAL_FILL = "#167989", "#B9E2E5"
 
-    fig = plt.figure(figsize=(11, 5.2))
-    axp = fig.add_subplot(1, 2, 1, projection="polar")
-    axc = fig.add_subplot(1, 2, 2)
-    for r, fill, edge in ((roc, "#4A90D9", "#1f6fd6"), (radii, "#888888", "#111111")):
-        _polar_steps(
-            axp,
-            edges,
-            r,
-            fill=fill,
-            edge=edge,
-            fill_alpha=0.18,
-            edge_alpha=0.9,
-            grid="#9aa0a6",
-            fontsize=11,
+
+def _xy(radius, angle):
+    t = np.deg2rad(angle)
+    return radius * np.array([np.cos(t), np.sin(t)])
+
+
+def _wedge_diagram(ax, a, b):
+    # Illustrative angular enlargement of two equal-width neighboring sectors.
+    alpha = 48
+    for r, lo, hi, edge, fill in (
+        (a, -alpha, 0, ORANGE, ORANGE_FILL),
+        (b, 0, alpha, TEAL, TEAL_FILL),
+    ):
+        ax.add_patch(
+            Wedge(
+                (0, 0),
+                r,
+                lo,
+                hi,
+                facecolor=fill,
+                edgecolor=edge,
+                linewidth=1.45,
+                zorder=2,
+            )
         )
-    for r, fill, edge in ((roc, "#4A90D9", "#1f6fd6"), (radii, "#888888", "#111111")):
-        _cart_steps(
-            axc,
-            edges,
-            r,
-            fill=fill,
-            edge=edge,
-            fill_alpha=0.18,
-            grid="#9aa0a6",
-            fontsize=12,
-        )
-    legend = [
-        Line2D([0], [0], color="#111111", lw=3, label=r"$f(\theta)$"),
-        Line2D([0], [0], color="#1f6fd6", lw=3, label=r"$\mathrm{RoC}(f)(\theta)$"),
-    ]
-    axc.legend(handles=legend, loc="upper right", fontsize=12, framealpha=0.9)
-    fig.subplots_adjust(left=0.05, right=0.97, top=0.93, bottom=0.15, wspace=0.25)
+        middle = (lo + hi) / 2
+        end = _xy(r, middle)
+        ax.plot([0, end[0]], [0, end[1]], color=edge, lw=1.35, ls=(0, (3, 2)), zorder=4)
+        ax.scatter(*end, s=19, color=edge, edgecolor="white", linewidth=0.6, zorder=5)
+    shared = max(a, b)
+    ax.plot([0, shared], [0, 0], color=INK, linewidth=1.65, zorder=5)
+    ax.scatter([shared], [0], color=INK, s=20, zorder=6)
+    ax.scatter([0], [0], color=INK, s=13, zorder=6)
+    ax.text(-0.035, -0.055, "$O$", ha="right", va="top", fontsize=12, color=INK)
+
+    ax.annotate(
+        r"$\Theta_j$",
+        xy=(a * 0.45, -a * 0.40),
+        xytext=(0.04, -0.38),
+        color=ORANGE,
+        fontsize=12,
+        ha="left",
+        va="center",
+        arrowprops=dict(arrowstyle="-", color=ORANGE, lw=0.9),
+    )
+    ax.annotate(
+        r"$\Theta_{j+1}$",
+        xy=(b * 0.43, b * 0.40),
+        xytext=(0.04, 0.48),
+        color=TEAL,
+        fontsize=12,
+        ha="left",
+        va="center",
+        arrowprops=dict(arrowstyle="-", color=TEAL, lw=0.9),
+    )
+    ax.text(
+        a * 0.67,
+        -a * 0.14,
+        r"$a_j$",
+        color=ORANGE,
+        fontsize=12,
+        ha="center",
+        va="center",
+    )
+    ax.text(
+        b * 0.67,
+        b * 0.14,
+        r"$a_{j+1}$",
+        color=TEAL,
+        fontsize=12,
+        ha="center",
+        va="center",
+    )
+    # Midpoint-ray labels sit outside the sector, with leaders to the samples.
+    ax.annotate(
+        r"$\theta_j$",
+        xy=_xy(a, -alpha / 2),
+        xytext=(a + 0.15, -0.39),
+        color=ORANGE,
+        fontsize=12,
+        ha="left",
+        va="center",
+        arrowprops=dict(arrowstyle="-", color=ORANGE, lw=0.9),
+    )
+    ax.annotate(
+        r"$\theta_{j+1}$",
+        xy=_xy(b, alpha / 2),
+        xytext=(b + 0.12, 0.41),
+        color=TEAL,
+        fontsize=12,
+        ha="left",
+        va="center",
+        arrowprops=dict(arrowstyle="-", color=TEAL, lw=0.9),
+    )
+    ax.annotate(
+        r"$\max\{a_j,a_{j+1}\}$",
+        xy=(shared, 0),
+        xytext=(shared + 0.16, 0.01),
+        color=INK,
+        fontsize=12,
+        ha="left",
+        va="center",
+        arrowprops=dict(arrowstyle="-", color=INK, lw=0.9),
+    )
+    ax.set_xlim(-0.10, 1.55)
+    ax.set_ylim(-0.62, 0.76)
+    ax.set_aspect("equal")
+    ax.set_axis_off()
+
+
+def plot_neighboring_wedges(data, output):
+    """Illustrate two adjacent wedges using the radial samples from the fish."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output / "kk53_60_OVERLAY.pdf", bbox_inches="tight")
-    plt.close(fig)
+    polygon = _outline(data, 102)
+    theta = np.linspace(0, 2 * np.pi, 36, endpoint=False)
+    a, b = [_sample(polygon, theta[index]) for index in (16, 17)]
+    with plt.rc_context(
+        {
+            "font.family": "DejaVu Sans",
+            "mathtext.fontset": "dejavusans",
+            "font.size": 11,
+            "text.color": INK,
+            "axes.labelcolor": INK,
+            "xtick.color": INK,
+            "ytick.color": INK,
+            "pdf.fonttype": 42,
+        }
+    ):
+        fig = plt.figure(figsize=(4.6, 2.35), facecolor="white")
+        ax = fig.add_axes([0.02, 0.02, 0.96, 0.96])
+        _wedge_diagram(ax, a, b)
+        ax.set_ylim(-0.54, 0.67)
+        for extension in ("pdf", "png"):
+            fig.savefig(
+                output / f"two_neighboring_wedges_only.{extension}",
+                bbox_inches="tight",
+                pad_inches=0.04,
+                facecolor="white",
+                dpi=240,
+            )
+        plt.close(fig)
 
 
 def generate(data, output):
     cv2.setNumThreads(1)
     plot_discretization(data, output)
-    plot_reverse_complement(data, output)
+    plot_neighboring_wedges(data, output)

@@ -39,6 +39,7 @@ def parser():
     q.add_argument("--queries", type=int, nargs="+", default=[366, 426])
     q = sub.add_parser("discretization")
     q.add_argument("--data", type=Path, required=True)
+    q.add_argument("--eth80", type=Path, required=True, help="Original ETH-80 contours")
     q.add_argument("--output", type=Path, required=True)
     q = sub.add_parser("periodic")
     q.add_argument("--dataset", choices=("starlight", "ppmnist"), required=True)
@@ -138,8 +139,10 @@ def main():
             neighbors(args.data, args.output, queries=args.queries)
         elif args.command == "discretization":
             from .discretization import generate
+            from .roc_figure import generate as generate_roc
 
             generate(args.data, args.output)
+            generate_roc(args.data, args.eth80, args.output)
         elif args.command == "periodic":
             from .periodic import run
 

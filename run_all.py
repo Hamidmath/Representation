@@ -60,6 +60,8 @@ def main():
             required.add(SHAPE_EXPERIMENTS[experiment][0])
         elif experiment.startswith("squid-"):
             required.add("squid")
+            if experiment == "squid-discretization":
+                required.add("eth80")
         elif experiment in ("starlight", "ppmnist"):
             required.add(experiment)
     for name in sorted(required):
@@ -126,6 +128,8 @@ def main():
                 "discretization",
                 "--data",
                 data["squid"],
+                "--eth80",
+                data["eth80"],
                 "--output",
                 args.output / experiment,
             )

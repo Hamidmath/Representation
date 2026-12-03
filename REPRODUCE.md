@@ -66,12 +66,16 @@ Provide a directory with the original GIFs (`kk1.gif` through `kk1100.gif`). The
 ```bash
 reproduce cluster --data /path/to/SQUID --output results/squid-clustering
 reproduce neighbors --data /path/to/SQUID --output results/squid-neighbors
-reproduce discretization --data /path/to/SQUID --output results/squid-discretization
+reproduce discretization --data /path/to/SQUID --eth80 /path/to/eth80-contours --output results/squid-discretization
 ```
 
-The clustering code reconstructs the fixed ten trial groups and calculates cluster purity across the paper's resolutions, including the native-image Zernike baseline. The retrieval code uses the queries in the published figure (kk366 and kk426), with the same 256 radial/boundary resolution. Use `--queries 252 543` to run the alternative query IDs referred to in the manuscript's text.
+The clustering code reconstructs the fixed ten trial groups and calculates cluster purity across the paper's resolutions, including the native-image Zernike baseline. The retrieval code uses the queries in the published figure (kk366 and kk426), with the same 256 radial/boundary resolution. The full runs also produce `squid_clustering.pdf`, `squid_axis_flips_clustering_with_combined_exact_reduced.pdf`, `squid_ten_trial_groups.pdf`, and `squid_4nn_kk366_kk426.pdf`, using the filenames in the manuscript.
 
-The discretization command produces `kk102_triple_styled.pdf` (36, 120 and 360 angular samples) and `kk53_60_OVERLAY.pdf` (60 angular samples and the reverse-complement overlay) directly from the two original SQUID GIFs.
+The discretization command generates three figures from the original SQUID GIFs and ETH-80 contours:
+
+- `kk102_triple_styled.pdf`: SQUID kk102 at 36, 120, and 360 angular samples.
+- `two_neighboring_wedges_only.pdf`: two adjacent sectors from the 36-sample illustration, with angles enlarged for clarity.
+- `fish_car_radial_overlay_horizontal.pdf`: the reverse-complement operation for SQUID kk53 (50 angular samples) and ETH-80 `car5-090-180-contour.png` (100 angular samples).
 
 ## Periodic signals
 
@@ -84,7 +88,7 @@ reproduce periodic --dataset ppmnist --data /path/to/MNIST/raw --output results/
 
 For both datasets, a clean training population is used to select the model by five-fold cross-validation, then refit. In these periodic-signal experiments, the 110-pair grid uses the same C values and dimensionless gamma factors; the effective gamma is the factor divided by the mean squared distance among fitting rows (recomputed for each fold and the final fit). Only test signals receive noise; the same Gaussian draw is scaled for each of the eight levels (0–7% of the median signal range across the dataset). The original max-filter and radial formulas and bispectrum coefficients are retained. In PP-MNIST, the archived full bispectrum used the normalized pixel signals without subtracting row means, including the DC terms; the other methods are shift/offset invariant or explicitly center the inputs. This preserves the actual reported experiment rather than silently changing its preprocessing.
 
-Use the individual stages `prepare`, `distances`, `cv`, `refit`, `noise`, and `report` with `--stage` to distribute work or resume computation. Keep the same device, tiling, and output settings when resuming incomplete distances. Once distances are complete, use CPU CV jobs; optional `--fold 0` through `--fold 4` and `--gamma-index 0` through `--gamma-index 9` select individual CV jobs, and `--level 0` through `--level 7` selects test-noise levels. Each concurrent SVM job needs its own large kernel matrices. Select methods with `--methods radial_sketch max_filter full_bispectrum`. Results include the selected settings, predictions, accuracy CSV, and noise-accuracy plot.
+Use the individual stages `prepare`, `distances`, `cv`, `refit`, `noise`, and `report` with `--stage` to distribute work or resume computation. Keep the same device, tiling, and output settings when resuming incomplete distances. Once distances are complete, use CPU CV jobs; optional `--fold 0` through `--fold 4` and `--gamma-index 0` through `--gamma-index 9` select individual CV jobs, and `--level 0` through `--level 7` selects test-noise levels. Each concurrent SVM job needs its own large kernel matrices. Select methods with `--methods radial_sketch max_filter full_bispectrum`. Results include the selected settings, predictions, accuracy CSV, and noise-accuracy plots (`starlight.pdf` and `ppmnist.pdf`, also saved under their original long filenames).
 
 ## Quick checks and using the representations
 

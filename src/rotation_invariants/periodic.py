@@ -9,6 +9,7 @@ import json
 import math
 import warnings
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
@@ -727,7 +728,9 @@ def report(output, methods=METHODS):
         fig.tight_layout()
         name = f"{dataset}_gaussian_test_only_shared_grid"
         for extension in ("pdf", "png"):
-            fig.savefig(output / f"{name}.{extension}", bbox_inches="tight", dpi=220)
+            path = output / f"{name}.{extension}"
+            fig.savefig(path, bbox_inches="tight", dpi=220)
+            copyfile(path, output / f"{dataset}.{extension}")
         plt.close(fig)
     _json(
         output / "summary.json",

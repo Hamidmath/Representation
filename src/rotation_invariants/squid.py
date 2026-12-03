@@ -6,6 +6,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from math import isqrt, sqrt
 from pathlib import Path
+from shutil import copyfile
 
 import cv2
 import numpy as np
@@ -318,6 +319,15 @@ def plot_clustering(summary, output, scores):
         )
         fig.savefig(Path(output) / "clustering.png", dpi=200)
         plt.close(fig)
+    expected = {(method, size) for method in styles for size in SIZES}
+    if {(r["method"], r["entries"]) for r in summary} == expected and all(
+        r["groups"] == 10 for r in summary
+    ):
+        for name in (
+            "squid_clustering.pdf",
+            "squid_axis_flips_clustering_with_combined_exact_reduced.pdf",
+        ):
+            copyfile(Path(output) / "clustering.pdf", Path(output) / name)
 
 
 def draw_shape(axis, points, query=False):
@@ -414,6 +424,11 @@ def plot_groups(originals, output):
             },
         )
         plt.close(fig)
+    if [group for group, _ in originals] == list(range(1, 11)):
+        copyfile(
+            Path(output) / "fish_groups.pdf",
+            Path(output) / "squid_ten_trial_groups.pdf",
+        )
 
 
 def cluster(
@@ -700,6 +715,10 @@ def plot_neighbors(raw, rows, queries, output):
         )
         fig.savefig(Path(output) / "neighbors.png", dpi=145)
         plt.close(fig)
+    if tuple(queries) == QUERY_FISH:
+        copyfile(
+            Path(output) / "neighbors.pdf", Path(output) / "squid_4nn_kk366_kk426.pdf"
+        )
 
 
 def neighbors(data, output, queries=QUERY_FISH):
