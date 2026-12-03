@@ -18,6 +18,7 @@
 - PP-MNIST: `python run_all.py ppmnist`
 - SQUID fish clustering: `python run_all.py squid-clustering`
 - SQUID nearest neighbors: `python run_all.py squid-neighbors`
+- SQUID fish discretization figures: `python run_all.py squid-discretization`
 - Details: `REPRODUCE.md`.
 
 ---

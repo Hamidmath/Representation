@@ -23,6 +23,7 @@ EXPERIMENTS = (
     *SHAPE_EXPERIMENTS,
     "squid-clustering",
     "squid-neighbors",
+    "squid-discretization",
     "starlight",
     "ppmnist",
     "signals",
@@ -115,6 +116,14 @@ def main():
         elif experiment == "squid-neighbors":
             run(
                 "neighbors",
+                "--data",
+                data["squid"],
+                "--output",
+                args.output / experiment,
+            )
+        elif experiment == "squid-discretization":
+            run(
+                "discretization",
                 "--data",
                 data["squid"],
                 "--output",

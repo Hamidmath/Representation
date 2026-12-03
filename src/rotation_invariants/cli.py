@@ -37,6 +37,9 @@ def parser():
     q.add_argument("--data", type=Path, required=True)
     q.add_argument("--output", type=Path, required=True)
     q.add_argument("--queries", type=int, nargs="+", default=[366, 426])
+    q = sub.add_parser("discretization")
+    q.add_argument("--data", type=Path, required=True)
+    q.add_argument("--output", type=Path, required=True)
     q = sub.add_parser("periodic")
     q.add_argument("--dataset", choices=("starlight", "ppmnist"), required=True)
     q.add_argument("--data", type=Path, required=True)
@@ -133,6 +136,10 @@ def main():
             from .squid import neighbors
 
             neighbors(args.data, args.output, queries=args.queries)
+        elif args.command == "discretization":
+            from .discretization import generate
+
+            generate(args.data, args.output)
         elif args.command == "periodic":
             from .periodic import run
 

@@ -66,9 +66,12 @@ Provide a directory with the original GIFs (`kk1.gif` through `kk1100.gif`). The
 ```bash
 reproduce cluster --data /path/to/SQUID --output results/squid-clustering
 reproduce neighbors --data /path/to/SQUID --output results/squid-neighbors
+reproduce discretization --data /path/to/SQUID --output results/squid-discretization
 ```
 
 The clustering code reconstructs the fixed ten trial groups and calculates cluster purity across the paper's resolutions, including the native-image Zernike baseline. The retrieval code uses the queries in the published figure (kk366 and kk426), with the same 256 radial/boundary resolution. Use `--queries 252 543` to run the alternative query IDs referred to in the manuscript's text.
+
+The discretization command produces `kk102_triple_styled.pdf` (36, 120 and 360 angular samples) and `kk53_60_OVERLAY.pdf` (60 angular samples and the reverse-complement overlay) directly from the two original SQUID GIFs.
 
 ## Periodic signals
 
