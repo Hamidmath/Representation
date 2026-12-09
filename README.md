@@ -1,5 +1,7 @@
 ## Quick start
 
+**[Interactive sketch animation](https://hamidmath.github.io/Representation/)**
+
 - Clone/download the project: [Download ZIP](https://anonymous.4open.science/api/repo/fastVecRep-D91D/zip) and extract it.
 - Install requirements: `python -m pip install -e .`
 - Download the publicly available datasets:
