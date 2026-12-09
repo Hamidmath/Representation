@@ -42,9 +42,45 @@
   .symbolic .method { font:600 clamp(13px,1.5vw,19px) system-ui,sans-serif; margin:0 0 10px; }
   .notation { font-family:Georgia,'Times New Roman',serif; font-size:clamp(17px,2.05vw,28px); line-height:1.35; white-space:nowrap; color:inherit; letter-spacing:-.5px; }
   .notation sub,.notation sup { font-size:.62em; line-height:0; }
-  .invariant-label { font-family:Georgia,'Times New Roman',serif; font-size:clamp(16px,1.8vw,24px); margin-top:12px; color:inherit; }
+  .derivation { overflow:hidden; max-height:0; opacity:0; }
+  .derivation-inner { padding:1px 0 9px; }
+  .math-input { color:inherit; font:clamp(14px,1.5vw,20px) Georgia,'Times New Roman',serif; margin-bottom:7px; }
+  .math-input math { font-size:1em; }
+  .derivation .formula {
+    display:flex; align-items:center; justify-content:center;
+    margin:13px 0 13px; font-size:clamp(23px,3.05vw,40px);
+    font-weight:400; white-space:nowrap; transform-origin:center;
+    position:relative; isolation:isolate; padding:7px 0;
+  }
+  .derivation .formula math { display:inline-block; font-weight:400; line-height:1.15; }
+  .derivation .formula::before {
+    content:""; position:absolute; inset:-10px -5px; z-index:-1; pointer-events:none;
+    background:radial-gradient(ellipse at center,var(--formula-glow),transparent 75%);
+    opacity:var(--focus,0);
+  }
+  .derivation .formula::after {
+    content:""; position:absolute; bottom:0; height:1px; width:56%;
+    background:linear-gradient(90deg,transparent,currentColor,transparent);
+    transform:scaleX(var(--trace,0)); opacity:.7; transform-origin:center;
+  }
+  .radial .formula { color:#c6fff8; --formula-glow:#78dedb36; }
+  .boundary .formula { color:#ffe4c4; --formula-glow:#f5bc8435; }
+  .derivation math { color:inherit; font-family:"Cambria Math","STIX Two Math",serif; }
+  .formula-note { font-size:clamp(10px,.9vw,12px); color:#d0dce5; line-height:1.35; margin:3px 0; }
+  .lag-note { font:550 11px system-ui,sans-serif; color:inherit; margin:6px 0 2px; font-variant-numeric:tabular-nums; }
+  .sketch-output { min-height:1.3em; display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 9px; white-space:normal; }
+  .vector-expression,.vector-space { white-space:nowrap; }
+  .vector-space { font-size:.87em; }
+  .vector-space math { font-family:"Cambria Math","STIX Two Math",serif; }
+  .mapping-arrow { height:19px; font-size:19px; text-align:center; line-height:19px; opacity:0; }
+  .scene-counts { position:absolute; top:7%; left:64%; width:33%; display:flex; gap:24px; align-items:center; pointer-events:none; }
+  .scene-count { font:clamp(19px,2.05vw,28px) Georgia,"Times New Roman",serif; white-space:nowrap; font-variant-numeric:lining-nums tabular-nums; }
+  .scene-count sub { font-size:.67em; }
+  .scene-count.radial { color:var(--radial); }
+  .scene-count.boundary { color:var(--boundary); }
+  .invariant-label { font-family:Georgia,'Times New Roman',serif; font-size:clamp(16px,1.8vw,24px); margin-top:12px; color:inherit; overflow:hidden; }
   .fixed { font:550 10px system-ui,sans-serif; margin-left:8px; text-transform:uppercase; letter-spacing:.8px; }
-  .sampling-note { position:absolute; width:33%; left:64%; top:85%; color:#a2b3c4; font-size:11px; pointer-events:none; }
+  .sampling-note { position:absolute; width:33%; left:64%; top:85%; color:#c0ceda; font-size:12px; line-height:1.45; pointer-events:none; }
   .scene-legend { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; border-top:1px solid #34465994; padding:12px 22px; color:var(--muted); font-size:11px; min-height:44px; }
   .legend-item { display:flex; align-items:center; gap:7px; }
   .swatch { width:14px; height:3px; border-radius:3px; background:var(--white); }
@@ -67,10 +103,13 @@
   button:focus-visible, input:focus-visible { outline: 2px solid var(--radial); outline-offset: 4px; }
   @media (max-width: 780px) {
     .app { padding:17px 12px; } header { gap:16px; margin-bottom:14px; }.settings { gap:7px; }.settings select,.settings input { font-size:12px; }
-    canvas { height:clamp(600px,112vw,700px); }
+    canvas { height:clamp(770px,150vw,920px); }
     .symbolic { left:7%; width:90%; transform:translateY(-50%); }
-    .symbolic.radial { top:72%; }.symbolic.boundary { top:85%; }
-    .symbolic .method { display:inline-block; margin:0 10px 3px 0; font-size:12px; }.notation { display:inline-block; font-size:17px; }.invariant-label { margin-top:4px; font-size:15px; }.sampling-note { top:95%; left:7%; width:90%; font-size:10px; }
+    .symbolic.radial { top:66%; }.symbolic.boundary { top:81%; }
+    .symbolic .method { display:inline-block; margin:0 10px 3px 0; font-size:12px; }.notation { display:inline-block; font-size:17px; }.invariant-label { margin-top:4px; font-size:15px; }.sampling-note { top:92%; left:7%; width:90%; font-size:10px; }
+    .derivation .formula { font-size:clamp(24px,6.4vw,36px); margin:10px 0; }
+    .scene-counts { top:47.7%; left:7%; width:90%; gap:20px; }.scene-count { font-size:17px; }
+    .notation.sketch-output { display:flex; }.vector-space { font-size:.92em; }.math-input { font-size:16px; }.formula-note { font-size:11px; }.derivation-inner { padding-bottom:6px; }
     .stage-caption { top:20px; left:9%; max-width:86%; }.stage-caption p { font-size:12px; }
     .scene-legend { padding:10px 15px; }.scene-meta { margin-left:0; }
   }
@@ -99,17 +138,43 @@
         <h2 id="stageTitle">Center of mass</h2>
         <p id="stageText"></p>
       </div>
+      <div class="scene-counts" aria-label="Sampling resolutions">
+        <span class="scene-count radial"><i>m</i><sub>r</sub> = <span id="sceneRadialM">10</span></span>
+        <span class="scene-count boundary"><i>m</i><sub>b</sub> = <span id="sceneBoundaryM">10</span></span>
+      </div>
       <div class="symbolic radial" id="radialSymbol" style="opacity:0">
         <div class="method">Radial sketch</div>
-        <div class="notation"><i>V</i><sub><i>f</i><sub>r</sub></sub> = <span id="radialCoordinates">(<i>a</i><sub>0</sub>, <i>a</i><sub>1</sub>, …, <i>a</i><sub>23</sub>)</span></div>
+        <div class="derivation" id="radialDerivation">
+          <div class="derivation-inner">
+            <div class="math-input" id="radialInput">Input: <math><mrow><msub><mi>a</mi><mi>j</mi></msub><mo>=</mo><msub><mrow><mo>‖</mo><msub><mi>p</mi><mi>j</mi></msub><mo>‖</mo></mrow><mn>2</mn></msub></mrow></math></div>
+            <div class="formula" id="radialFormula"><math display="block" aria-label="v sub k equals two pi over m r times the sum over j of exponential of a sub j plus k minus a sub j">
+              <mrow><msub><mi>v</mi><mi>k</mi></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><msub><mi>m</mi><mi>r</mi></msub></mfrac><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow><mrow><msub><mi>m</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn></mrow></munderover><msup><mi>e</mi><mrow><msub><mi>a</mi><mrow><mi>j</mi><mo>+</mo><mi>k</mi></mrow></msub><mo>−</mo><msub><mi>a</mi><mi>j</mi></msub></mrow></msup></mrow>
+            </math></div>
+            <div class="formula-note">Indices wrap around modulo <i>m</i><sub>r</sub>. Every starting sample contributes.</div>
+            <div class="lag-note" id="radialLag">Lag <i>k</i> = 0</div>
+            <div class="mapping-arrow" id="radialMapping" aria-hidden="true">↓</div>
+          </div>
+        </div>
+        <div class="notation sketch-output" id="radialOutput"><span class="vector-expression"><i>V</i><sub><i>f</i><sub>r</sub></sub> = <span id="radialCoordinates">(<i>v</i><sub>0</sub>, <i>v</i><sub>1</sub>, …, <i>v</i><sub>9</sub>)</span></span><span class="vector-space" id="radialSpace"><math><mrow><mo>∈</mo><msup><mi>ℝ</mi><mn id="radialDimension">10</mn></msup></mrow></math></span></div>
         <div class="invariant-label" id="radialInvariant" style="opacity:0"><i>V</i><sub><i>f</i><sub>r</sub><sup>θ</sup></sub> = <i>V</i><sub><i>f</i><sub>r</sub></sub> <span class="fixed">✓ Unchanged</span></div>
       </div>
       <div class="symbolic boundary" id="boundarySymbol" style="opacity:0">
         <div class="method">Boundary sketch</div>
-        <div class="notation"><i>V</i><sub><i>f</i><sub>b</sub></sub> = <span id="boundaryCoordinates">(<i>b</i><sub>1</sub>, <i>b</i><sub>2</sub>, …, <i>b</i><sub>24</sub>)</span></div>
+        <div class="derivation" id="boundaryDerivation">
+          <div class="derivation-inner">
+            <div class="math-input" id="boundaryInput">Input: <math><mrow><msub><mi mathvariant="bold">u</mi><mi>j</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>q</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>q</mi><mi>j</mi></msub></mrow><msub><mrow><mo>‖</mo><msub><mi>q</mi><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>q</mi><mi>j</mi></msub><mo>‖</mo></mrow><mn>2</mn></msub></mfrac></mrow></math></div>
+            <div class="formula" id="boundaryFormula"><math display="block" aria-label="b sub k equals two pi w sub k over m b, times the sum over j of the exponential of negative Euclidean distance between unit vectors j and j plus k">
+              <mrow><msub><mi>b</mi><mi>k</mi></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi><msub><mi>w</mi><mi>k</mi></msub></mrow><msub><mi>m</mi><mi>b</mi></msub></mfrac><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow><mrow><msub><mi>m</mi><mi>b</mi></msub><mo>−</mo><mn>1</mn></mrow></munderover><msup><mi>e</mi><mrow><mo>−</mo><msub><mrow><mo>‖</mo><msub><mi mathvariant="bold">u</mi><mi>j</mi></msub><mo>−</mo><msub><mi mathvariant="bold">u</mi><mrow><mi>j</mi><mo>+</mo><mi>k</mi></mrow></msub><mo>‖</mo></mrow><mn>2</mn></msub></mrow></msup></mrow>
+            </math></div>
+            <div class="formula-note">Cyclic indices modulo <i>m</i><sub>b</sub>. To preserve distances after removing repeated lags, <i>w</i><sub>k</sub> = √2 if 2<i>k</i> &lt; <i>m</i><sub>b</sub>, otherwise 1.</div>
+            <div class="lag-note" id="boundaryLag">Lag <i>k</i> = 1</div>
+            <div class="mapping-arrow" id="boundaryMapping" aria-hidden="true">↓</div>
+          </div>
+        </div>
+        <div class="notation sketch-output" id="boundaryOutput"><span class="vector-expression"><i>V</i><sub><i>f</i><sub>b</sub></sub> = <span id="boundaryCoordinates">(<i>b</i><sub>1</sub>, <i>b</i><sub>2</sub>, …, <i>b</i><sub>24</sub>)</span></span><span class="vector-space" id="boundarySpace"><math><mrow><mo>∈</mo><msup><mi>ℝ</mi><mn id="boundaryDimension">5</mn></msup></mrow></math></span></div>
         <div class="invariant-label" id="boundaryInvariant" style="opacity:0"><i>V</i><sub><i>f</i><sub>b</sub><sup>θ</sup></sub> = <i>V</i><sub><i>f</i><sub>b</sub></sub> <span class="fixed">✓ Unchanged</span></div>
       </div>
-      <div class="sampling-note" id="samplingNote" style="opacity:0">The sampling frame rotates with the outline.</div>
+      <div class="sampling-note" id="samplingNote" style="opacity:0">Cyclic shifts only reorder the summands. Rotations preserve distances between unit directions. The sampling frame rotates with the outline.</div>
     </div>
     <div class="scene-legend">
       <div class="legend-item"><span class="swatch"></span>Original outline</div>
@@ -122,9 +187,9 @@
     <div class="controls">
       <button class="primary" id="play" aria-label="Pause animation">❚❚ &nbsp;Pause</button>
       <button class="secondary" id="restart" aria-label="Restart animation">↺ &nbsp;Restart</button>
-      <span class="time" id="timeReadout">0:00 / 1:11</span>
+      <span class="time" id="timeReadout">0:00 / 1:24</span>
     </div>
-    <input id="scrub" type="range" value="0" min="0" max="71" step="0.01" aria-label="Animation timeline">
+    <input id="scrub" type="range" value="0" min="0" max="84" step="0.01" aria-label="Animation timeline">
     <div class="chapters" id="chapters"></div>
   </section>
 </main>
@@ -138,16 +203,17 @@ const stages = [
   {start:11, name:"Scale", title:"Normalize the shape", text:"Scale the outline to fit the unit circle."},
   {start:15, name:"Rays", title:"Equal-angle radial sampling", text:"Keep the first intersection of each equally spaced ray."},
   {start:23, name:"Polygon", title:"Reconstruct the radial polygon", text:"Join the radial samples into a polygon."},
-  {start:27, name:"Radial sketch", title:"Build the radial sketch", text:"Aggregate cyclic differences of radial lengths, lag by lag."},
-  {start:34, name:"Return", title:"Return to the outline", text:"Keep the radial sketch; prepare the boundary samples."},
-  {start:37, name:"Boundary", title:"Equal-arclength boundary sampling", text:"Sample the original outline at equal arc-length intervals."},
-  {start:43, name:"Chords", title:"Connect successive boundary samples", text:"Form a directed chord between every consecutive pair."},
-  {start:47, name:"Directions", title:"Compute unit directions", text:"Normalize the chords to unit length (shown at one common scale)."},
-  {start:51, name:"Boundary sketch", title:"Build the boundary sketch", text:"Aggregate distances between unit directions, lag by lag."},
-  {start:57, name:"Rotation", title:"Rotate the shape, keep the sketches", text:"Rotate the outline and sampling frame; both sketches stay fixed."}
+  {start:27, name:"Radial sketch", title:"Build the radial sketch", text:"Turn sampled radial lengths into a cyclic sum, one lag at a time."},
+  {start:40, name:"Return", title:"Return to the outline", text:"Keep the radial sketch; prepare the boundary samples."},
+  {start:43, name:"Boundary", title:"Equal-arclength boundary sampling", text:"Sample the original outline at equal arc-length intervals."},
+  {start:49, name:"Chords", title:"Connect successive boundary samples", text:"Form a directed chord between every consecutive pair."},
+  {start:53, name:"Directions", title:"Compute unit directions", text:"Normalize the chords to unit length (shown at one common scale)."},
+  {start:57, name:"Boundary sketch", title:"Build the boundary sketch", text:"Aggregate distances between unit directions, lag by lag."},
+  {start:70, name:"Rotation", title:"Rotate the shape, keep the sketches", text:"Rotate the outline and sampling frame; both sketches stay fixed."}
 ];
-const END = 71;
-const T={rays:15,poly:23,radial:27,return:34,boundary:37,chords:43,directions:47,buildBoundary:51,rotate:57};
+const END = 84;
+const T={rays:15,poly:23,radial:27,return:40,boundary:43,chords:49,directions:53,buildBoundary:57,rotate:70};
+const radialRevealStart=T.radial+5.2,boundaryRevealStart=T.buildBoundary+5.5;
 const COLORS = {outline:"#ffffff", mass:"#afe1e3", radial:"#78dedb", boundary:"#f5bc84", muted:"#7894ac"};
 const clamp = x => Math.max(0,Math.min(1,x));
 const smooth = x => { x=clamp(x); return x*x*(3-2*x); };
@@ -247,9 +313,15 @@ function recompute() {
     const tokens=dim<=5?Array.from({length:dim},(_,k)=>coord(start+k)):[coord(start),coord(start+1),'<span class="coordinate" data-at="2">…</span>',coord(start+dim-1)];
     return '<span class="coordinate" data-at="0">(</span>'+tokens.map((token,i)=>i?'<span class="coordinate" data-at="'+(tokens.length===dim?i:(i===tokens.length-1?dim-1:i))+'">, </span>'+token:token).join("")+'<span class="coordinate" data-at="'+(dim-1)+'">)</span>';
   };
-  document.getElementById("radialCoordinates").innerHTML=symbolicVector("a",0,MR);
+  document.getElementById("radialCoordinates").innerHTML=symbolicVector("v",0,MR);
   document.getElementById("boundaryCoordinates").innerHTML=symbolicVector("b",1,Math.floor(MB/2));
   document.getElementById("sceneMeta").textContent=SOURCE.id+" · "+MR+" radial + "+MB+" boundary samples";
+  document.getElementById("sceneRadialM").textContent=MR;
+  document.getElementById("sceneBoundaryM").textContent=MB;
+  document.getElementById("radialDimension").textContent=MR;
+  document.getElementById("boundaryDimension").textContent=Math.floor(MB/2);
+  document.getElementById("radialSpace").title=MR+" real coordinates";
+  document.getElementById("boundarySpace").title=Math.floor(MB/2)+" real coordinates after removing redundancy";
 }
 const canvas=document.getElementById("plane"), ctx=canvas.getContext("2d");
 let W=0,H=0,S=0,OX=0,OY=0;
@@ -259,8 +331,8 @@ function resize(){
   canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const compact=W<760;
-  OX=W*(compact?.50:.335); OY=H*(compact?.365:.565);
-  S=compact?Math.min(W/3.0,H/4.8):Math.min(W*.66/3.7,H/3.35);
+  OX=W*(compact?.50:.335); OY=H*(compact?.29:.565);
+  S=compact?Math.min(W/3.0,H/5.5):Math.min(W*.66/3.7,H/3.35);
   render(time);
 }
 function screen(p){return [OX+p[0]*S,OY-p[1]*S];}
@@ -469,6 +541,23 @@ function drawRotation(angle){
   if(a>.08)arrow(previous,p,"#d7e7f2",1.6,6);
   label([1.15,1.18],"θ = "+Math.round(a*180/Math.PI)+"°","#d6e3ee",14,"right");
 }
+function lessonLayout(t){
+  const small=W<760;
+  const radialFormulaFade=smooth((t-T.radial)/.7)*(1-smooth((t-(T.return-.9))/1.2));
+  const boundaryFormulaFade=smooth((t-T.buildBoundary)/.7)*(1-smooth((t-(T.rotate-.9))/1.2));
+  const radialProgress=smooth((t-radialRevealStart)/(T.return-radialRevealStart-.7));
+  const boundaryProgress=smooth((t-boundaryRevealStart)/(T.rotate-boundaryRevealStart-.7));
+  // Expand the relevant group while it teaches the formula, then return to
+  // the compact symbolic vector; do not merge the two sampling constructions.
+  const rBase=small?.66:.39,bBase=small?.81:.66;
+  const rTop=lerp(lerp(rBase,small?.53:.292,boundaryFormulaFade),small?.65:.475,radialFormulaFade);
+  const bTop=lerp(bBase,small?.777:.707,boundaryFormulaFade);
+  const rLeft=small?.07:lerp(.64,.610,radialFormulaFade);
+  const bLeft=small?.07:lerp(.64,.610,boundaryFormulaFade);
+  const rWidth=small?.90:lerp(.33,.372,radialFormulaFade);
+  const bWidth=small?.90:lerp(.33,.372,boundaryFormulaFade);
+  return {radialFormulaFade,boundaryFormulaFade,radialProgress,boundaryProgress,rTop,bTop,rLeft,bLeft,rWidth,bWidth};
+}
 function scene(t){
   drawGrid();
   const translate=smooth((t-7)/4), scale=smooth((t-11)/4);
@@ -508,8 +597,8 @@ function scene(t){
   }
   // Complete the radial construction first, then return to the original
   // outline. Boundary sampling is independent; it never uses radial points.
-  const radialProgress=smooth((t-T.radial)/(T.return-T.radial-0.75));
-  const boundaryProgress=smooth((t-T.buildBoundary)/(T.rotate-T.buildBoundary-0.75));
+  const lesson=lessonLayout(t);
+  const {radialProgress,boundaryProgress}=lesson;
   let radialAlpha=t<T.return?1:1-smooth((t-T.return)/2.3);
   let boundaryAlpha=t<T.boundary?0:1;
   if(t>=T.rotate){
@@ -529,9 +618,9 @@ function scene(t){
     });
   }
   if(t>=T.boundary && boundaryAlpha>0){
-    const p=firstThenRest(t,T.boundary,.6,39.35,T.chords,MB);
-    const chords=firstThenRest(t,T.chords,.65,45.25,T.directions,MB);
-    const unit=firstThenRest(t,T.directions,.75,49.25,T.buildBoundary,MB);
+    const p=firstThenRest(t,T.boundary,.6,T.boundary+2.35,T.chords,MB);
+    const chords=firstThenRest(t,T.chords,.65,T.chords+2.25,T.directions,MB);
+    const unit=firstThenRest(t,T.directions,.75,T.directions+2.25,T.buildBoundary,MB);
     drawBoundary(boundary,rotation,p,chords,unit,boundaryAlpha);
     if(t>=T.buildBoundary && t<T.rotate)highlightBoundaryLag(boundary,rotation,boundaryProgress);
   }
@@ -539,10 +628,10 @@ function scene(t){
   if(W>=760 && t>=T.radial) {
     const px=(x,y)=>[(x-OX)/S,(OY-y)/S];
     const from=[1.16,0];
-    for(const [start,y,c] of [[T.radial,.39,COLORS.radial],[T.buildBoundary,.66,COLORS.boundary]]) {
+    for(const [start,y,c,left] of [[T.radial,lesson.rTop,COLORS.radial,lesson.rLeft],[T.buildBoundary,lesson.bTop,COLORS.boundary,lesson.bLeft]]) {
       const a=smooth((t-start)/1.5);
       opacity(a,()=>{
-        const end=px(W*.625,H*y);
+        const end=px(W*(left-.014),H*y);
         const mid=[(from[0]+end[0])*.5,end[1]];
         const q=mix(mid,end,smooth(a));
         const startPoint=[from[0],y<.5?.27:-.27];
@@ -559,10 +648,10 @@ function scene(t){
   callout(mul(radial[0],.60*smooth(firstRayProgress)),"First ray",CYAN,t,15.55,16.75,current,[.4,1]);
   callout(radial[0],"Radial sample p₀",CYAN,t,16.75,18.5,current,[.8,-.75],true);
   callout(mix(radial[0],radial[1],.5),"Polygon edge",CYAN,t,23.65,25.15,current,[.6,-1]);
-  callout(boundary[0],"Boundary sample q₀",AMBER,t,37.6,39.35,current,[.25,-1],true);
-  callout(mix(boundary[0],boundary[1],.58),"Chord q₁ − q₀",AMBER,t,43.65,45.25,current,[.25,-1]);
+  callout(boundary[0],"Boundary sample q₀",AMBER,t,T.boundary+.6,T.boundary+2.35,current,[.25,-1],true);
+  callout(mix(boundary[0],boundary[1],.58),"Chord q₁ − q₀",AMBER,t,T.chords+.65,T.chords+2.25,current,[.25,-1]);
   const firstDirectionTip=add(boundary[0],mul(unitVectors[0],Math.min(.24,6.5/MB)));
-  callout(firstDirectionTip,"Unit vector u₀",AMBER,t,47.75,49.25,current,[.25,-1]);
+  callout(firstDirectionTip,"Unit vector u₀",AMBER,t,T.directions+.75,T.directions+2.25,current,[.25,-1]);
   return rotation;
 }
 const fishSelect=document.getElementById("fish"),radialSelect=document.getElementById("mr"),boundarySelect=document.getElementById("mb");
@@ -620,14 +709,63 @@ function render(t){
       token.style.opacity=smooth(clamp(n-Number(token.dataset.at)));
     }
   };
-  document.getElementById("radialSymbol").style.opacity=smooth((t-T.radial)/.7);
-  document.getElementById("boundarySymbol").style.opacity=smooth((t-T.buildBoundary)/.7);
-  reveal(document.getElementById("radialCoordinates"),smooth((t-T.radial)/(T.return-T.radial-.75)),MR);
-  reveal(document.getElementById("boundaryCoordinates"),smooth((t-T.buildBoundary)/(T.rotate-T.buildBoundary-.75)),Math.floor(MB/2));
+  const lesson=lessonLayout(t);
+  const radialSymbol=document.getElementById("radialSymbol"),boundarySymbol=document.getElementById("boundarySymbol");
+  radialSymbol.style.opacity=smooth((t-T.radial)/.7);
+  boundarySymbol.style.opacity=smooth((t-T.buildBoundary)/.7);
+  radialSymbol.style.top=(lesson.rTop*100)+"%";
+  boundarySymbol.style.top=(lesson.bTop*100)+"%";
+  radialSymbol.style.left=(100*lesson.rLeft)+"%";
+  boundarySymbol.style.left=(100*lesson.bLeft)+"%";
+  radialSymbol.style.width=(100*lesson.rWidth)+"%";
+  boundarySymbol.style.width=(100*lesson.bWidth)+"%";
+  for(const [id,fade] of [["radialDerivation",lesson.radialFormulaFade],["boundaryDerivation",lesson.boundaryFormulaFade]]){
+    const element=document.getElementById(id);
+    element.style.opacity=fade; element.style.maxHeight=(fade*element.scrollHeight)+"px";
+  }
+  // The summation is introduced at full emphasis, then gradually recedes
+  // as the symbolic output is constructed. All geometry is unchanged.
+  function emphasizeFormula(id,start,outputStart,end,fade){
+    const element=document.getElementById(id);
+    const appear=smooth((t-start)/.8);
+    const recede=smooth((t-outputStart-.7)/(end-outputStart-1.2));
+    const emphasis=appear*(1-.80*recede);
+    element.style.opacity=emphasis;
+    element.style.transform="scale("+lerp(.89,1,appear)+")";
+    element.style.setProperty("--focus",String(appear*(1-recede)));
+    element.style.setProperty("--trace",String(smooth((t-start-.16)/1.1)));
+    // Fit the equation to its own area on small or intermediate screens.
+    // Cache the measurement by width to avoid unnecessary per-frame layout.
+    const width=element.clientWidth;
+    if(fade>.8 && width>0 && element.dataset.fitWidth!==String(width)){
+      const preferred=W<760?Math.min(36,Math.max(24,window.innerWidth*.064)):Math.min(40,Math.max(23,window.innerWidth*.0305));
+      element.style.fontSize=preferred+"px";
+      const mathRow=element.querySelector("math > mrow").getBoundingClientRect();
+      if(mathRow.width>width-5)element.style.fontSize=Math.max(16,preferred*(width-5)/mathRow.width)+"px";
+      element.dataset.fitWidth=String(width);
+    }
+  }
+  emphasizeFormula("radialFormula",T.radial+1.05,radialRevealStart,T.return,lesson.radialFormulaFade);
+  emphasizeFormula("boundaryFormula",T.buildBoundary+1.0,boundaryRevealStart,T.rotate,lesson.boundaryFormulaFade);
+  document.getElementById("radialOutput").style.opacity=smooth((t-radialRevealStart)/.5);
+  document.getElementById("boundaryOutput").style.opacity=smooth((t-boundaryRevealStart)/.5);
+  reveal(document.getElementById("radialCoordinates"),lesson.radialProgress,MR);
+  reveal(document.getElementById("boundaryCoordinates"),lesson.boundaryProgress,Math.floor(MB/2));
+  document.getElementById("radialSpace").style.opacity=smooth((lesson.radialProgress-.82)/.18);
+  document.getElementById("boundarySpace").style.opacity=smooth((lesson.boundaryProgress-.82)/.18);
+  document.getElementById("radialMapping").style.opacity=smooth((t-radialRevealStart+.32)/.7)*lesson.radialFormulaFade;
+  document.getElementById("boundaryMapping").style.opacity=smooth((t-boundaryRevealStart+.32)/.7)*lesson.boundaryFormulaFade;
+  const radialLag=Math.min(MR-1,Math.floor(lesson.radialProgress*MR));
+  const boundaryLag=Math.min(Math.floor(MB/2),1+Math.floor(lesson.boundaryProgress*Math.floor(MB/2)));
+  document.getElementById("radialLag").textContent=lesson.radialProgress>=1?"All "+MR+" lags aggregated":"Lag k = "+radialLag;
+  document.getElementById("boundaryLag").textContent=lesson.boundaryProgress>=1?"All "+Math.floor(MB/2)+" retained lags aggregated":"Lag k = "+boundaryLag;
   const invariantFade=smooth((t-T.rotate-.1)/1.4);
   const radialInvariant=document.getElementById("radialInvariant"), boundaryInvariant=document.getElementById("boundaryInvariant");
-  radialInvariant.style.opacity=invariantFade;
-  boundaryInvariant.style.opacity=invariantFade;
+  for(const element of [radialInvariant,boundaryInvariant]){
+    element.style.opacity=invariantFade;
+    element.style.maxHeight=(invariantFade*element.scrollHeight)+"px";
+    element.style.marginTop=(12*invariantFade)+"px";
+  }
   document.getElementById("samplingNote").style.opacity=invariantFade;
   // The symbolic equalities are verified against the actually rotated samples.
   // Recompute on a time grid to keep dense-sampling playback smooth.
