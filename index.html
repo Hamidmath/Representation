@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Shape to Sketch · Interactive Geometry</title>
+<style>
+  :root {
+    --bg: #1c2936; --panel: #243343; --line: #405568;
+    --text: #e6edf3; --muted: #9eafc0; --radial: #78dedb;
+    --boundary: #f5bc84; --white: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif; color: var(--text);
+    background: radial-gradient(ellipse at 42% 0%, #30465a, var(--bg) 64%); min-height: 100vh; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  .app { max-width: 1370px; margin: 0 auto; padding: 28px 32px; }
+  header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  .eyebrow { font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase; color: var(--radial); font-weight: 650; }
+  h1 { font-size: clamp(27px,3.3vw,42px); margin: 2px 0 0; letter-spacing: -1.4px; line-height: 1.16; font-weight: 560; }
+  .dataset { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .dataset strong { color: var(--text); font-weight: 550; }
+  .card { background: rgba(31,46,61,.94); border: 1px solid var(--line); border-radius: 17px; overflow:hidden; }
+  .field { min-width:0; }
+  .settings { display:flex; flex-wrap:wrap; align-items:end; gap:10px 16px; }
+  .setting { display:flex; flex-direction:column; gap:4px; }
+  .setting label { font-size:11px; color:var(--muted); font-weight:550; }
+  .settings select,.settings input { font: 13px system-ui,sans-serif; min-height:36px; color:var(--text); background:#1b2b3c; border:1px solid #465e72; border-radius:7px; padding:7px 25px 7px 10px; }
+  .settings input { width:95px; padding:7px 8px 7px 10px; font-variant-numeric:tabular-nums; }
+  .setting small { color:var(--muted); font-size:10px; }
+  .scene-wrap { position:relative; }
+  canvas { display:block; width:100%; height:clamp(445px,48vw,650px); }
+  .stage-caption { position:absolute; top:27px; left:10%; max-width:83%; pointer-events:none; }
+  .step-tag { font-size:11px; color:#9cb1c2; letter-spacing:1.25px; margin-bottom:3px; }
+  .stage-caption h2 { font-size:clamp(23px,2.35vw,33px); line-height:1.2; font-weight:600; margin:0; letter-spacing:-.4px; }
+  .stage-caption p { margin:6px 0 0; font-size:15px; color:#d1dce5; }
+  .symbolic { position:absolute; left:64%; width:33%; pointer-events:none; transform:translateY(-50%); }
+  .symbolic.radial { top:39%; color:var(--radial); }
+  .symbolic.boundary { top:66%; color:var(--boundary); }
+  .symbolic .method { font:600 clamp(13px,1.5vw,19px) system-ui,sans-serif; margin:0 0 10px; }
+  .notation { font-family:Georgia,'Times New Roman',serif; font-size:clamp(17px,2.05vw,28px); line-height:1.35; white-space:nowrap; color:inherit; letter-spacing:-.5px; }
+  .notation sub,.notation sup { font-size:.62em; line-height:0; }
+  .invariant-label { font-family:Georgia,'Times New Roman',serif; font-size:clamp(16px,1.8vw,24px); margin-top:12px; color:inherit; }
+  .fixed { font:550 10px system-ui,sans-serif; margin-left:8px; text-transform:uppercase; letter-spacing:.8px; }
+  .sampling-note { position:absolute; width:33%; left:64%; top:85%; color:#a2b3c4; font-size:11px; pointer-events:none; }
+  .scene-legend { display:flex; flex-wrap:wrap; align-items:center; gap:10px 20px; border-top:1px solid #34465994; padding:12px 22px; color:var(--muted); font-size:11px; min-height:44px; }
+  .legend-item { display:flex; align-items:center; gap:7px; }
+  .swatch { width:14px; height:3px; border-radius:3px; background:var(--white); }
+  .swatch.radial { background:var(--radial); } .swatch.boundary { background:var(--boundary); }
+  .scene-meta { margin-left:auto; color:#a7b8c7; font-variant-numeric:tabular-nums; }
+  .transport { margin-top: 15px; padding: 15px 20px 16px; }
+  .controls { display: flex; align-items: center; gap: 13px; margin-bottom: 13px; }
+  .primary { background: var(--radial); border: none; color: #10212a; border-radius: 7px; padding: 9px 17px; font-weight: 700; min-width: 106px; }
+  .secondary { color: var(--text); background: #25374a; border: 1px solid #475c71; border-radius: 7px; padding: 9px 13px; }
+  .time { margin-left: auto; font: 12px ui-monospace, Consolas, monospace; color: #cbd8e4; }
+  #scrub { display: block; width: 100%; height: 8px; appearance: none; border-radius: 5px; cursor: pointer;
+    outline-offset: 5px; background: linear-gradient(to right, var(--radial) 0%, var(--radial) var(--pos,0%), #3d5267 var(--pos,0%), #3d5267 100%); }
+  #scrub::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; border-radius: 50%; background: #e8ffff;
+    border: 3px solid #68d0c8; box-shadow: 0 0 12px #85e5df43; }
+  #scrub::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: #e8ffff; border: 3px solid #68d0c8; }
+  .chapters { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: 5px; margin-top: 12px; }
+  .chapter { font-size: 10px; text-align: center; line-height: 1.3; color: #9badbf;
+    border: 0; border-top: 2px solid #40536a; padding: 7px 2px 0; background: transparent; }
+  .chapter.active { color: var(--radial); border-color: var(--radial); font-weight: 630; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--radial); outline-offset: 4px; }
+  @media (max-width: 780px) {
+    .app { padding:17px 12px; } header { gap:16px; margin-bottom:14px; }.settings { gap:7px; }.settings select,.settings input { font-size:12px; }
+    canvas { height:clamp(600px,112vw,700px); }
+    .symbolic { left:7%; width:90%; transform:translateY(-50%); }
+    .symbolic.radial { top:72%; }.symbolic.boundary { top:85%; }
+    .symbolic .method { display:inline-block; margin:0 10px 3px 0; font-size:12px; }.notation { display:inline-block; font-size:17px; }.invariant-label { margin-top:4px; font-size:15px; }.sampling-note { top:95%; left:7%; width:90%; font-size:10px; }
+    .stage-caption { top:20px; left:9%; max-width:86%; }.stage-caption p { font-size:12px; }
+    .scene-legend { padding:10px 15px; }.scene-meta { margin-left:0; }
+  }
+  @media (max-width: 560px) {
+    .chapters { grid-template-columns:repeat(4,minmax(0,1fr)); }.transport { padding:12px; }
+    .settings .setting:first-child { flex-basis:100%; }.settings .setting:first-child select { width:100%; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div><div class="eyebrow">Rotation-invariant representations</div><h1>Shape to sketch</h1></div>
+    <div class="settings" aria-label="Shape and sampling settings">
+      <div class="setting"><label for="fish">SQUID fish</label><select id="fish"></select></div>
+      <div class="setting"><label for="mr">Radial divisions (<i>m</i><sub>r</sub>)</label><input id="mr" type="number" min="4" max="512" step="1" value="10" list="resolutions" title="Number of radial samples, from 4 to 512"></div>
+      <div class="setting"><label for="mb">Boundary divisions (<i>m</i><sub>b</sub>)</label><input id="mb" type="number" min="4" max="512" step="1" value="10" list="resolutions" title="Number of boundary samples, from 4 to 512"></div>
+      <datalist id="resolutions"><option value="4"></option><option value="6"></option><option value="8"></option><option value="10"></option><option value="12"></option><option value="16"></option><option value="24"></option><option value="32"></option><option value="48"></option><option value="64"></option><option value="96"></option><option value="128"></option><option value="192"></option><option value="256"></option><option value="512"></option></datalist>
+    </div>
+  </header>
+  <section class="card field" aria-label="Animated shape construction">
+    <div class="scene-wrap">
+      <canvas id="plane" aria-label="Shape, coordinate plane, sampling, and rotation"></canvas>
+      <div class="stage-caption" id="stageCaption">
+        <div class="step-tag" id="stepTag">01 / 12</div>
+        <h2 id="stageTitle">Center of mass</h2>
+        <p id="stageText"></p>
+      </div>
+      <div class="symbolic radial" id="radialSymbol" style="opacity:0">
+        <div class="method">Radial sketch</div>
+        <div class="notation"><i>V</i><sub><i>f</i><sub>r</sub></sub> = <span id="radialCoordinates">(<i>a</i><sub>0</sub>, <i>a</i><sub>1</sub>, …, <i>a</i><sub>23</sub>)</span></div>
+        <div class="invariant-label" id="radialInvariant" style="opacity:0"><i>V</i><sub><i>f</i><sub>r</sub><sup>θ</sup></sub> = <i>V</i><sub><i>f</i><sub>r</sub></sub> <span class="fixed">✓ Unchanged</span></div>
+      </div>
+      <div class="symbolic boundary" id="boundarySymbol" style="opacity:0">
+        <div class="method">Boundary sketch</div>
+        <div class="notation"><i>V</i><sub><i>f</i><sub>b</sub></sub> = <span id="boundaryCoordinates">(<i>b</i><sub>1</sub>, <i>b</i><sub>2</sub>, …, <i>b</i><sub>24</sub>)</span></div>
+        <div class="invariant-label" id="boundaryInvariant" style="opacity:0"><i>V</i><sub><i>f</i><sub>b</sub><sup>θ</sup></sub> = <i>V</i><sub><i>f</i><sub>b</sub></sub> <span class="fixed">✓ Unchanged</span></div>
+      </div>
+      <div class="sampling-note" id="samplingNote" style="opacity:0">The sampling frame rotates with the outline.</div>
+    </div>
+    <div class="scene-legend">
+      <div class="legend-item"><span class="swatch"></span>Original outline</div>
+      <div class="legend-item" id="radialLegend"><span class="swatch radial"></span>Radial samples</div>
+      <div class="legend-item" id="boundaryLegend"><span class="swatch boundary"></span>Boundary directions</div>
+      <div class="scene-meta" id="sceneMeta"></div>
+    </div>
+  </section>
+  <section class="card transport" aria-label="Animation controls">
+    <div class="controls">
+      <button class="primary" id="play" aria-label="Pause animation">❚❚ &nbsp;Pause</button>
+      <button class="secondary" id="restart" aria-label="Restart animation">↺ &nbsp;Restart</button>
+      <span class="time" id="timeReadout">0:00 / 1:11</span>
+    </div>
+    <input id="scrub" type="range" value="0" min="0" max="71" step="0.01" aria-label="Animation timeline">
+    <div class="chapters" id="chapters"></div>
+  </section>
+</main>
+<script>
+"use strict";
+const FISH = [{"id":"kk751","points":[[68.0,-2.0],[69.0,-2.0],[70.0,-3.0],[71.0,-3.0],[70.0,-4.0],[71.0,-5.0],[72.0,-6.0],[73.0,-7.0],[74.0,-8.0],[75.0,-9.0],[76.0,-9.0],[75.0,-10.0],[76.0,-11.0],[77.0,-12.0],[78.0,-13.0],[79.0,-14.0],[80.0,-15.0],[81.0,-16.0],[82.0,-17.0],[83.0,-18.0],[84.0,-18.0],[84.0,-19.0],[83.0,-20.0],[83.0,-21.0],[82.0,-22.0],[83.0,-23.0],[84.0,-23.0],[85.0,-23.0],[86.0,-23.0],[87.0,-23.0],[88.0,-23.0],[89.0,-23.0],[90.0,-24.0],[91.0,-24.0],[92.0,-24.0],[93.0,-24.0],[94.0,-24.0],[95.0,-25.0],[96.0,-25.0],[97.0,-25.0],[98.0,-25.0],[99.0,-25.0],[100.0,-26.0],[101.0,-26.0],[102.0,-26.0],[103.0,-26.0],[104.0,-27.0],[105.0,-27.0],[106.0,-27.0],[107.0,-27.0],[108.0,-27.0],[109.0,-27.0],[110.0,-28.0],[111.0,-28.0],[112.0,-28.0],[113.0,-28.0],[114.0,-29.0],[115.0,-29.0],[116.0,-29.0],[117.0,-29.0],[118.0,-29.0],[119.0,-29.0],[120.0,-29.0],[121.0,-29.0],[122.0,-29.0],[123.0,-29.0],[124.0,-29.0],[125.0,-29.0],[126.0,-28.0],[127.0,-28.0],[128.0,-28.0],[129.0,-27.0],[130.0,-27.0],[131.0,-26.0],[132.0,-26.0],[133.0,-25.0],[134.0,-25.0],[135.0,-24.0],[136.0,-24.0],[137.0,-24.0],[138.0,-23.0],[139.0,-23.0],[140.0,-23.0],[141.0,-22.0],[142.0,-21.0],[143.0,-21.0],[144.0,-20.0],[145.0,-20.0],[146.0,-20.0],[147.0,-20.0],[148.0,-20.0],[149.0,-20.0],[150.0,-20.0],[151.0,-20.0],[151.0,-21.0],[151.0,-22.0],[150.0,-23.0],[150.0,-24.0],[149.0,-25.0],[149.0,-26.0],[148.0,-27.0],[147.0,-28.0],[146.0,-29.0],[145.0,-30.0],[144.0,-31.0],[143.0,-32.0],[142.0,-33.0],[142.0,-34.0],[141.0,-35.0],[142.0,-36.0],[141.0,-37.0],[142.0,-38.0],[143.0,-39.0],[144.0,-40.0],[145.0,-41.0],[146.0,-42.0],[147.0,-42.0],[148.0,-43.0],[149.0,-44.0],[150.0,-44.0],[149.0,-45.0],[150.0,-46.0],[151.0,-47.0],[152.0,-47.0],[151.0,-48.0],[152.0,-49.0],[153.0,-49.0],[153.0,-50.0],[152.0,-51.0],[152.0,-52.0],[151.0,-52.0],[150.0,-52.0],[149.0,-52.0],[148.0,-52.0],[147.0,-51.0],[146.0,-51.0],[145.0,-51.0],[144.0,-50.0],[143.0,-50.0],[142.0,-50.0],[141.0,-49.0],[140.0,-49.0],[139.0,-49.0],[138.0,-48.0],[137.0,-48.0],[136.0,-48.0],[135.0,-47.0],[134.0,-47.0],[133.0,-46.0],[132.0,-46.0],[131.0,-45.0],[130.0,-45.0],[129.0,-45.0],[128.0,-44.0],[127.0,-43.0],[126.0,-43.0],[125.0,-43.0],[124.0,-42.0],[123.0,-42.0],[122.0,-42.0],[121.0,-42.0],[120.0,-42.0],[119.0,-43.0],[118.0,-43.0],[117.0,-44.0],[116.0,-44.0],[115.0,-44.0],[114.0,-45.0],[113.0,-45.0],[112.0,-46.0],[111.0,-46.0],[110.0,-47.0],[109.0,-48.0],[108.0,-48.0],[107.0,-49.0],[106.0,-50.0],[105.0,-51.0],[104.0,-52.0],[103.0,-53.0],[102.0,-54.0],[101.0,-55.0],[100.0,-54.0],[99.0,-53.0],[98.0,-53.0],[97.0,-52.0],[96.0,-52.0],[95.0,-51.0],[94.0,-50.0],[93.0,-50.0],[92.0,-50.0],[91.0,-50.0],[90.0,-51.0],[89.0,-51.0],[88.0,-52.0],[87.0,-52.0],[86.0,-52.0],[85.0,-53.0],[84.0,-53.0],[83.0,-53.0],[82.0,-53.0],[81.0,-53.0],[80.0,-53.0],[79.0,-54.0],[78.0,-55.0],[79.0,-56.0],[80.0,-56.0],[79.0,-57.0],[79.0,-58.0],[79.0,-59.0],[79.0,-60.0],[78.0,-61.0],[78.0,-62.0],[77.0,-63.0],[77.0,-64.0],[76.0,-64.0],[75.0,-64.0],[74.0,-63.0],[73.0,-62.0],[72.0,-61.0],[71.0,-61.0],[70.0,-60.0],[70.0,-59.0],[69.0,-58.0],[68.0,-57.0],[67.0,-56.0],[66.0,-56.0],[65.0,-56.0],[64.0,-56.0],[63.0,-56.0],[62.0,-56.0],[61.0,-56.0],[60.0,-56.0],[59.0,-56.0],[58.0,-56.0],[57.0,-56.0],[56.0,-56.0],[55.0,-56.0],[54.0,-56.0],[53.0,-56.0],[52.0,-56.0],[51.0,-56.0],[50.0,-56.0],[49.0,-56.0],[48.0,-56.0],[47.0,-56.0],[46.0,-56.0],[45.0,-56.0],[44.0,-56.0],[43.0,-56.0],[42.0,-55.0],[41.0,-55.0],[40.0,-55.0],[39.0,-55.0],[38.0,-54.0],[37.0,-54.0],[36.0,-54.0],[35.0,-53.0],[34.0,-53.0],[33.0,-53.0],[32.0,-53.0],[31.0,-53.0],[30.0,-53.0],[29.0,-52.0],[28.0,-52.0],[27.0,-52.0],[26.0,-52.0],[25.0,-52.0],[24.0,-51.0],[23.0,-51.0],[22.0,-51.0],[21.0,-51.0],[20.0,-51.0],[19.0,-50.0],[18.0,-50.0],[17.0,-49.0],[16.0,-49.0],[15.0,-49.0],[14.0,-48.0],[13.0,-48.0],[12.0,-48.0],[11.0,-47.0],[10.0,-47.0],[9.0,-46.0],[8.0,-46.0],[7.0,-46.0],[6.0,-45.0],[5.0,-44.0],[4.0,-44.0],[3.0,-43.0],[2.0,-42.0],[2.0,-41.0],[2.0,-40.0],[2.0,-39.0],[2.0,-38.0],[3.0,-37.0],[3.0,-36.0],[4.0,-35.0],[5.0,-34.0],[6.0,-33.0],[7.0,-33.0],[8.0,-32.0],[9.0,-32.0],[10.0,-31.0],[11.0,-30.0],[12.0,-30.0],[13.0,-29.0],[14.0,-29.0],[15.0,-29.0],[16.0,-28.0],[17.0,-28.0],[18.0,-28.0],[19.0,-27.0],[20.0,-27.0],[21.0,-27.0],[22.0,-26.0],[23.0,-26.0],[24.0,-26.0],[25.0,-25.0],[26.0,-25.0],[27.0,-25.0],[28.0,-25.0],[29.0,-25.0],[30.0,-24.0],[31.0,-24.0],[32.0,-24.0],[33.0,-24.0],[34.0,-24.0],[35.0,-23.0],[36.0,-23.0],[37.0,-23.0],[38.0,-23.0],[39.0,-23.0],[40.0,-22.0],[41.0,-23.0],[42.0,-22.0],[43.0,-22.0],[44.0,-22.0],[45.0,-22.0],[46.0,-22.0],[47.0,-21.0],[48.0,-21.0],[49.0,-21.0],[50.0,-21.0],[51.0,-21.0],[52.0,-21.0],[53.0,-20.0],[54.0,-21.0],[55.0,-21.0],[56.0,-21.0],[57.0,-21.0],[58.0,-20.0],[58.0,-19.0],[59.0,-18.0],[59.0,-17.0],[60.0,-16.0],[60.0,-15.0],[60.0,-14.0],[61.0,-13.0],[61.0,-12.0],[62.0,-11.0],[62.0,-10.0],[63.0,-9.0],[63.0,-8.0],[64.0,-7.0],[65.0,-6.0],[65.0,-5.0],[66.0,-4.0],[67.0,-3.0]]},{"id":"kk257","points":[[163.0,-7.0],[164.0,-7.0],[165.0,-7.0],[166.0,-7.0],[167.0,-7.0],[168.0,-7.0],[169.0,-7.0],[170.0,-8.0],[171.0,-8.0],[172.0,-8.0],[173.0,-8.0],[174.0,-8.0],[175.0,-8.0],[176.0,-8.0],[177.0,-8.0],[178.0,-8.0],[179.0,-8.0],[180.0,-8.0],[181.0,-8.0],[182.0,-8.0],[183.0,-8.0],[184.0,-9.0],[185.0,-9.0],[186.0,-9.0],[187.0,-9.0],[188.0,-9.0],[189.0,-9.0],[190.0,-9.0],[191.0,-10.0],[192.0,-10.0],[193.0,-10.0],[194.0,-10.0],[195.0,-11.0],[196.0,-11.0],[197.0,-11.0],[198.0,-11.0],[199.0,-12.0],[200.0,-12.0],[201.0,-12.0],[202.0,-12.0],[203.0,-12.0],[204.0,-13.0],[205.0,-13.0],[206.0,-13.0],[207.0,-14.0],[208.0,-14.0],[209.0,-14.0],[210.0,-14.0],[211.0,-15.0],[212.0,-15.0],[213.0,-15.0],[214.0,-15.0],[215.0,-15.0],[216.0,-16.0],[217.0,-16.0],[217.0,-17.0],[217.0,-18.0],[216.0,-19.0],[217.0,-20.0],[218.0,-20.0],[219.0,-21.0],[220.0,-21.0],[221.0,-21.0],[222.0,-22.0],[223.0,-22.0],[224.0,-22.0],[225.0,-22.0],[226.0,-22.0],[227.0,-22.0],[228.0,-22.0],[229.0,-22.0],[230.0,-23.0],[231.0,-23.0],[232.0,-23.0],[233.0,-23.0],[234.0,-24.0],[235.0,-24.0],[236.0,-24.0],[237.0,-24.0],[238.0,-24.0],[239.0,-25.0],[240.0,-25.0],[241.0,-25.0],[242.0,-26.0],[243.0,-27.0],[244.0,-27.0],[245.0,-28.0],[246.0,-28.0],[247.0,-28.0],[248.0,-29.0],[249.0,-29.0],[250.0,-29.0],[251.0,-29.0],[252.0,-30.0],[253.0,-30.0],[254.0,-31.0],[255.0,-31.0],[256.0,-31.0],[257.0,-32.0],[258.0,-32.0],[259.0,-32.0],[260.0,-33.0],[261.0,-34.0],[262.0,-35.0],[263.0,-35.0],[264.0,-35.0],[265.0,-36.0],[266.0,-37.0],[267.0,-38.0],[268.0,-39.0],[269.0,-39.0],[270.0,-40.0],[271.0,-41.0],[272.0,-41.0],[273.0,-42.0],[274.0,-43.0],[275.0,-43.0],[275.0,-44.0],[275.0,-45.0],[275.0,-46.0],[275.0,-47.0],[275.0,-48.0],[275.0,-49.0],[275.0,-50.0],[275.0,-51.0],[274.0,-52.0],[274.0,-53.0],[273.0,-54.0],[272.0,-54.0],[271.0,-55.0],[271.0,-56.0],[270.0,-57.0],[270.0,-58.0],[269.0,-59.0],[268.0,-60.0],[267.0,-61.0],[266.0,-62.0],[265.0,-63.0],[264.0,-63.0],[263.0,-63.0],[262.0,-63.0],[261.0,-64.0],[260.0,-65.0],[259.0,-66.0],[259.0,-67.0],[258.0,-68.0],[257.0,-68.0],[256.0,-69.0],[255.0,-70.0],[254.0,-70.0],[253.0,-70.0],[252.0,-70.0],[251.0,-71.0],[251.0,-72.0],[251.0,-73.0],[250.0,-74.0],[250.0,-75.0],[249.0,-76.0],[248.0,-77.0],[247.0,-77.0],[246.0,-77.0],[245.0,-77.0],[244.0,-77.0],[243.0,-78.0],[242.0,-79.0],[241.0,-80.0],[240.0,-81.0],[239.0,-82.0],[238.0,-83.0],[237.0,-84.0],[236.0,-84.0],[235.0,-84.0],[234.0,-84.0],[233.0,-85.0],[232.0,-86.0],[231.0,-86.0],[230.0,-87.0],[229.0,-88.0],[228.0,-88.0],[227.0,-88.0],[226.0,-88.0],[225.0,-89.0],[224.0,-90.0],[223.0,-90.0],[222.0,-91.0],[221.0,-91.0],[220.0,-92.0],[219.0,-92.0],[218.0,-92.0],[217.0,-92.0],[216.0,-93.0],[215.0,-93.0],[214.0,-93.0],[213.0,-94.0],[212.0,-94.0],[211.0,-94.0],[210.0,-95.0],[209.0,-95.0],[208.0,-95.0],[207.0,-95.0],[206.0,-96.0],[205.0,-96.0],[204.0,-96.0],[203.0,-96.0],[202.0,-96.0],[201.0,-96.0],[200.0,-96.0],[199.0,-96.0],[198.0,-96.0],[197.0,-96.0],[196.0,-96.0],[195.0,-96.0],[194.0,-96.0],[193.0,-96.0],[192.0,-96.0],[191.0,-96.0],[190.0,-96.0],[189.0,-96.0],[188.0,-96.0],[187.0,-96.0],[186.0,-96.0],[185.0,-96.0],[184.0,-96.0],[183.0,-96.0],[182.0,-96.0],[181.0,-96.0],[180.0,-96.0],[179.0,-96.0],[178.0,-96.0],[177.0,-96.0],[176.0,-96.0],[175.0,-96.0],[174.0,-96.0],[173.0,-96.0],[172.0,-96.0],[171.0,-96.0],[170.0,-96.0],[169.0,-96.0],[168.0,-96.0],[167.0,-96.0],[166.0,-96.0],[165.0,-96.0],[164.0,-96.0],[163.0,-96.0],[162.0,-96.0],[161.0,-96.0],[160.0,-96.0],[159.0,-96.0],[158.0,-96.0],[157.0,-96.0],[156.0,-96.0],[155.0,-96.0],[154.0,-96.0],[153.0,-96.0],[152.0,-96.0],[151.0,-96.0],[150.0,-96.0],[149.0,-96.0],[148.0,-96.0],[147.0,-96.0],[146.0,-96.0],[145.0,-96.0],[144.0,-96.0],[143.0,-96.0],[142.0,-96.0],[141.0,-96.0],[140.0,-96.0],[139.0,-96.0],[138.0,-96.0],[137.0,-96.0],[136.0,-96.0],[135.0,-96.0],[134.0,-96.0],[133.0,-96.0],[132.0,-96.0],[131.0,-96.0],[130.0,-96.0],[129.0,-96.0],[128.0,-96.0],[127.0,-96.0],[126.0,-96.0],[125.0,-96.0],[124.0,-96.0],[123.0,-96.0],[122.0,-96.0],[121.0,-96.0],[120.0,-96.0],[119.0,-96.0],[118.0,-96.0],[117.0,-96.0],[116.0,-96.0],[115.0,-96.0],[114.0,-96.0],[113.0,-96.0],[112.0,-96.0],[111.0,-95.0],[110.0,-95.0],[109.0,-96.0],[108.0,-96.0],[107.0,-96.0],[106.0,-96.0],[105.0,-96.0],[104.0,-96.0],[103.0,-96.0],[102.0,-95.0],[102.0,-94.0],[101.0,-93.0],[100.0,-93.0],[99.0,-93.0],[98.0,-93.0],[97.0,-92.0],[96.0,-92.0],[95.0,-91.0],[94.0,-91.0],[93.0,-91.0],[92.0,-91.0],[91.0,-91.0],[90.0,-91.0],[89.0,-90.0],[88.0,-90.0],[87.0,-89.0],[86.0,-89.0],[85.0,-89.0],[84.0,-88.0],[83.0,-88.0],[82.0,-88.0],[81.0,-88.0],[80.0,-87.0],[79.0,-87.0],[78.0,-87.0],[77.0,-87.0],[76.0,-87.0],[75.0,-86.0],[74.0,-86.0],[73.0,-85.0],[72.0,-85.0],[71.0,-84.0],[70.0,-84.0],[69.0,-84.0],[68.0,-84.0],[67.0,-84.0],[66.0,-83.0],[65.0,-83.0],[64.0,-83.0],[63.0,-82.0],[62.0,-82.0],[61.0,-82.0],[60.0,-82.0],[59.0,-81.0],[58.0,-81.0],[57.0,-80.0],[56.0,-80.0],[55.0,-80.0],[54.0,-79.0],[53.0,-79.0],[52.0,-79.0],[51.0,-78.0],[50.0,-78.0],[49.0,-77.0],[48.0,-77.0],[47.0,-77.0],[46.0,-76.0],[45.0,-76.0],[44.0,-75.0],[43.0,-75.0],[42.0,-75.0],[42.0,-74.0],[41.0,-73.0],[40.0,-73.0],[39.0,-73.0],[38.0,-72.0],[37.0,-72.0],[36.0,-71.0],[35.0,-70.0],[34.0,-70.0],[33.0,-69.0],[32.0,-68.0],[31.0,-67.0],[30.0,-67.0],[29.0,-67.0],[28.0,-66.0],[27.0,-65.0],[26.0,-65.0],[25.0,-65.0],[24.0,-64.0],[23.0,-63.0],[22.0,-63.0],[21.0,-63.0],[20.0,-62.0],[19.0,-62.0],[18.0,-62.0],[17.0,-61.0],[16.0,-61.0],[15.0,-60.0],[14.0,-60.0],[13.0,-60.0],[12.0,-59.0],[11.0,-59.0],[10.0,-58.0],[9.0,-57.0],[8.0,-56.0],[7.0,-56.0],[6.0,-55.0],[6.0,-54.0],[5.0,-53.0],[4.0,-52.0],[3.0,-51.0],[3.0,-50.0],[2.0,-49.0],[2.0,-48.0],[2.0,-47.0],[2.0,-46.0],[2.0,-45.0],[2.0,-44.0],[3.0,-43.0],[4.0,-42.0],[5.0,-42.0],[6.0,-41.0],[7.0,-41.0],[8.0,-41.0],[9.0,-40.0],[10.0,-40.0],[11.0,-40.0],[12.0,-40.0],[13.0,-40.0],[14.0,-40.0],[15.0,-40.0],[16.0,-40.0],[17.0,-40.0],[18.0,-40.0],[19.0,-40.0],[20.0,-40.0],[21.0,-39.0],[21.0,-38.0],[22.0,-38.0],[23.0,-38.0],[24.0,-37.0],[25.0,-37.0],[26.0,-37.0],[27.0,-37.0],[28.0,-37.0],[29.0,-37.0],[30.0,-36.0],[31.0,-36.0],[32.0,-36.0],[33.0,-36.0],[34.0,-36.0],[35.0,-35.0],[36.0,-35.0],[37.0,-35.0],[38.0,-35.0],[39.0,-35.0],[40.0,-35.0],[41.0,-34.0],[42.0,-34.0],[43.0,-34.0],[44.0,-34.0],[45.0,-34.0],[46.0,-34.0],[47.0,-33.0],[48.0,-33.0],[49.0,-33.0],[50.0,-33.0],[51.0,-32.0],[52.0,-32.0],[53.0,-32.0],[54.0,-32.0],[55.0,-32.0],[56.0,-32.0],[57.0,-32.0],[58.0,-32.0],[59.0,-31.0],[60.0,-31.0],[61.0,-31.0],[62.0,-31.0],[63.0,-30.0],[64.0,-30.0],[65.0,-30.0],[66.0,-30.0],[67.0,-30.0],[68.0,-29.0],[69.0,-29.0],[70.0,-29.0],[71.0,-28.0],[72.0,-28.0],[73.0,-28.0],[74.0,-27.0],[75.0,-27.0],[76.0,-27.0],[77.0,-26.0],[78.0,-26.0],[79.0,-26.0],[80.0,-26.0],[81.0,-26.0],[82.0,-25.0],[83.0,-25.0],[84.0,-25.0],[85.0,-25.0],[86.0,-24.0],[87.0,-24.0],[88.0,-24.0],[89.0,-24.0],[90.0,-24.0],[91.0,-23.0],[92.0,-23.0],[93.0,-22.0],[94.0,-22.0],[95.0,-22.0],[96.0,-22.0],[97.0,-21.0],[98.0,-21.0],[99.0,-20.0],[100.0,-20.0],[101.0,-20.0],[102.0,-19.0],[103.0,-19.0],[104.0,-19.0],[105.0,-18.0],[106.0,-18.0],[107.0,-18.0],[108.0,-17.0],[109.0,-17.0],[110.0,-16.0],[111.0,-16.0],[112.0,-16.0],[113.0,-16.0],[114.0,-15.0],[115.0,-15.0],[116.0,-15.0],[117.0,-14.0],[118.0,-14.0],[119.0,-14.0],[120.0,-14.0],[121.0,-14.0],[122.0,-14.0],[123.0,-14.0],[124.0,-13.0],[125.0,-13.0],[126.0,-12.0],[126.0,-11.0],[127.0,-11.0],[128.0,-11.0],[129.0,-11.0],[130.0,-11.0],[131.0,-11.0],[132.0,-11.0],[133.0,-11.0],[134.0,-11.0],[135.0,-11.0],[136.0,-11.0],[137.0,-11.0],[138.0,-11.0],[139.0,-11.0],[140.0,-10.0],[141.0,-10.0],[142.0,-10.0],[143.0,-10.0],[144.0,-9.0],[145.0,-9.0],[146.0,-9.0],[147.0,-9.0],[148.0,-9.0],[149.0,-9.0],[150.0,-9.0],[151.0,-9.0],[152.0,-8.0],[153.0,-8.0],[154.0,-8.0],[155.0,-8.0],[156.0,-8.0],[157.0,-8.0],[158.0,-8.0],[159.0,-8.0],[160.0,-8.0],[161.0,-8.0],[162.0,-8.0]]},{"id":"kk237","points":[[69.0,-2.0],[70.0,-2.0],[71.0,-2.0],[72.0,-3.0],[73.0,-3.0],[74.0,-3.0],[75.0,-3.0],[76.0,-4.0],[77.0,-4.0],[78.0,-5.0],[79.0,-5.0],[80.0,-6.0],[81.0,-6.0],[82.0,-6.0],[83.0,-7.0],[84.0,-8.0],[85.0,-8.0],[86.0,-9.0],[87.0,-9.0],[88.0,-9.0],[89.0,-10.0],[90.0,-11.0],[91.0,-11.0],[92.0,-11.0],[93.0,-10.0],[94.0,-10.0],[95.0,-10.0],[96.0,-10.0],[97.0,-9.0],[98.0,-9.0],[99.0,-9.0],[100.0,-8.0],[101.0,-8.0],[102.0,-8.0],[103.0,-8.0],[104.0,-7.0],[105.0,-7.0],[106.0,-7.0],[107.0,-6.0],[108.0,-6.0],[109.0,-6.0],[110.0,-6.0],[111.0,-6.0],[112.0,-6.0],[113.0,-5.0],[114.0,-5.0],[115.0,-5.0],[116.0,-5.0],[117.0,-5.0],[118.0,-4.0],[119.0,-4.0],[120.0,-4.0],[121.0,-4.0],[122.0,-4.0],[123.0,-4.0],[124.0,-3.0],[125.0,-3.0],[126.0,-3.0],[127.0,-3.0],[128.0,-3.0],[129.0,-3.0],[130.0,-3.0],[131.0,-3.0],[132.0,-3.0],[133.0,-3.0],[134.0,-3.0],[135.0,-3.0],[136.0,-3.0],[137.0,-3.0],[138.0,-3.0],[139.0,-3.0],[140.0,-3.0],[141.0,-3.0],[142.0,-3.0],[143.0,-3.0],[144.0,-3.0],[145.0,-3.0],[146.0,-3.0],[147.0,-4.0],[148.0,-4.0],[149.0,-4.0],[150.0,-4.0],[151.0,-4.0],[152.0,-4.0],[153.0,-4.0],[154.0,-5.0],[155.0,-5.0],[156.0,-5.0],[157.0,-5.0],[158.0,-6.0],[159.0,-6.0],[160.0,-6.0],[161.0,-7.0],[162.0,-7.0],[163.0,-7.0],[164.0,-8.0],[165.0,-8.0],[166.0,-8.0],[167.0,-9.0],[168.0,-9.0],[169.0,-9.0],[170.0,-10.0],[171.0,-10.0],[172.0,-10.0],[173.0,-11.0],[174.0,-11.0],[175.0,-11.0],[176.0,-12.0],[177.0,-12.0],[178.0,-12.0],[179.0,-13.0],[180.0,-13.0],[181.0,-14.0],[182.0,-14.0],[183.0,-14.0],[184.0,-15.0],[185.0,-15.0],[186.0,-16.0],[187.0,-16.0],[188.0,-17.0],[189.0,-17.0],[190.0,-18.0],[191.0,-19.0],[192.0,-19.0],[191.0,-20.0],[192.0,-21.0],[193.0,-21.0],[194.0,-22.0],[195.0,-23.0],[196.0,-24.0],[197.0,-25.0],[198.0,-25.0],[197.0,-26.0],[198.0,-27.0],[199.0,-28.0],[200.0,-28.0],[200.0,-29.0],[199.0,-30.0],[200.0,-31.0],[201.0,-31.0],[201.0,-32.0],[201.0,-33.0],[200.0,-34.0],[200.0,-35.0],[199.0,-36.0],[198.0,-37.0],[197.0,-38.0],[197.0,-39.0],[196.0,-40.0],[195.0,-41.0],[194.0,-42.0],[193.0,-43.0],[192.0,-44.0],[191.0,-45.0],[190.0,-46.0],[189.0,-46.0],[188.0,-46.0],[187.0,-46.0],[186.0,-46.0],[185.0,-46.0],[184.0,-47.0],[183.0,-47.0],[182.0,-47.0],[181.0,-48.0],[180.0,-49.0],[179.0,-50.0],[178.0,-51.0],[177.0,-51.0],[176.0,-52.0],[175.0,-53.0],[174.0,-53.0],[173.0,-53.0],[172.0,-54.0],[171.0,-54.0],[170.0,-55.0],[169.0,-55.0],[168.0,-56.0],[167.0,-57.0],[166.0,-57.0],[165.0,-57.0],[164.0,-57.0],[163.0,-58.0],[162.0,-58.0],[161.0,-58.0],[160.0,-59.0],[159.0,-59.0],[158.0,-59.0],[157.0,-60.0],[156.0,-60.0],[155.0,-60.0],[154.0,-61.0],[153.0,-61.0],[152.0,-61.0],[151.0,-61.0],[150.0,-62.0],[149.0,-62.0],[148.0,-62.0],[147.0,-62.0],[146.0,-62.0],[145.0,-62.0],[144.0,-62.0],[143.0,-62.0],[142.0,-62.0],[141.0,-62.0],[140.0,-62.0],[139.0,-62.0],[138.0,-62.0],[137.0,-62.0],[136.0,-62.0],[135.0,-62.0],[134.0,-62.0],[133.0,-62.0],[132.0,-62.0],[131.0,-62.0],[130.0,-62.0],[129.0,-62.0],[128.0,-62.0],[127.0,-61.0],[126.0,-61.0],[125.0,-61.0],[124.0,-61.0],[123.0,-61.0],[122.0,-60.0],[121.0,-60.0],[120.0,-59.0],[119.0,-59.0],[118.0,-59.0],[117.0,-59.0],[116.0,-58.0],[115.0,-58.0],[114.0,-58.0],[113.0,-57.0],[112.0,-57.0],[111.0,-57.0],[110.0,-57.0],[109.0,-56.0],[108.0,-56.0],[107.0,-56.0],[106.0,-55.0],[105.0,-55.0],[104.0,-54.0],[103.0,-54.0],[102.0,-53.0],[101.0,-52.0],[100.0,-52.0],[99.0,-51.0],[98.0,-51.0],[97.0,-50.0],[96.0,-50.0],[95.0,-49.0],[94.0,-48.0],[93.0,-48.0],[92.0,-48.0],[91.0,-47.0],[90.0,-47.0],[89.0,-48.0],[88.0,-49.0],[87.0,-50.0],[86.0,-50.0],[85.0,-51.0],[84.0,-52.0],[83.0,-52.0],[82.0,-53.0],[81.0,-54.0],[80.0,-55.0],[79.0,-55.0],[78.0,-55.0],[77.0,-56.0],[76.0,-57.0],[75.0,-58.0],[74.0,-58.0],[73.0,-58.0],[72.0,-58.0],[71.0,-58.0],[70.0,-58.0],[69.0,-58.0],[68.0,-58.0],[68.0,-57.0],[68.0,-56.0],[68.0,-55.0],[69.0,-54.0],[69.0,-53.0],[69.0,-52.0],[69.0,-51.0],[68.0,-50.0],[68.0,-49.0],[68.0,-48.0],[68.0,-47.0],[68.0,-46.0],[69.0,-45.0],[68.0,-44.0],[67.0,-44.0],[66.0,-44.0],[65.0,-43.0],[64.0,-43.0],[63.0,-43.0],[62.0,-43.0],[61.0,-42.0],[60.0,-42.0],[59.0,-42.0],[58.0,-42.0],[57.0,-42.0],[56.0,-41.0],[55.0,-41.0],[54.0,-41.0],[53.0,-41.0],[52.0,-40.0],[51.0,-40.0],[50.0,-40.0],[49.0,-40.0],[48.0,-39.0],[47.0,-39.0],[46.0,-39.0],[45.0,-39.0],[44.0,-39.0],[43.0,-39.0],[42.0,-40.0],[41.0,-40.0],[40.0,-41.0],[39.0,-41.0],[38.0,-41.0],[37.0,-41.0],[36.0,-41.0],[35.0,-41.0],[34.0,-41.0],[33.0,-42.0],[32.0,-42.0],[31.0,-42.0],[30.0,-43.0],[29.0,-44.0],[28.0,-44.0],[27.0,-45.0],[26.0,-45.0],[25.0,-46.0],[24.0,-46.0],[23.0,-47.0],[22.0,-47.0],[21.0,-47.0],[20.0,-47.0],[19.0,-48.0],[18.0,-48.0],[17.0,-48.0],[16.0,-48.0],[15.0,-48.0],[14.0,-48.0],[13.0,-48.0],[12.0,-48.0],[11.0,-48.0],[10.0,-48.0],[9.0,-48.0],[8.0,-48.0],[7.0,-48.0],[6.0,-48.0],[5.0,-48.0],[4.0,-48.0],[3.0,-47.0],[3.0,-46.0],[3.0,-45.0],[3.0,-44.0],[3.0,-43.0],[3.0,-42.0],[2.0,-41.0],[2.0,-40.0],[2.0,-39.0],[2.0,-38.0],[2.0,-37.0],[2.0,-36.0],[3.0,-35.0],[3.0,-34.0],[3.0,-33.0],[4.0,-32.0],[4.0,-31.0],[4.0,-30.0],[3.0,-29.0],[3.0,-28.0],[3.0,-27.0],[3.0,-26.0],[3.0,-25.0],[3.0,-24.0],[4.0,-23.0],[4.0,-22.0],[4.0,-21.0],[5.0,-20.0],[5.0,-19.0],[5.0,-18.0],[5.0,-17.0],[5.0,-16.0],[5.0,-15.0],[5.0,-14.0],[5.0,-13.0],[5.0,-12.0],[5.0,-11.0],[5.0,-10.0],[6.0,-10.0],[7.0,-10.0],[8.0,-10.0],[9.0,-10.0],[10.0,-10.0],[11.0,-10.0],[12.0,-10.0],[13.0,-10.0],[14.0,-10.0],[15.0,-10.0],[16.0,-10.0],[17.0,-10.0],[18.0,-10.0],[19.0,-11.0],[20.0,-11.0],[21.0,-11.0],[22.0,-11.0],[23.0,-12.0],[24.0,-13.0],[25.0,-13.0],[26.0,-13.0],[27.0,-14.0],[28.0,-14.0],[29.0,-15.0],[30.0,-16.0],[31.0,-16.0],[32.0,-17.0],[33.0,-17.0],[34.0,-18.0],[35.0,-18.0],[36.0,-18.0],[37.0,-19.0],[38.0,-20.0],[39.0,-20.0],[40.0,-20.0],[41.0,-21.0],[42.0,-21.0],[43.0,-21.0],[44.0,-21.0],[45.0,-21.0],[46.0,-21.0],[47.0,-21.0],[48.0,-21.0],[49.0,-21.0],[50.0,-20.0],[51.0,-20.0],[52.0,-20.0],[53.0,-21.0],[54.0,-21.0],[55.0,-20.0],[56.0,-20.0],[57.0,-20.0],[58.0,-20.0],[59.0,-20.0],[60.0,-20.0],[61.0,-20.0],[62.0,-20.0],[63.0,-20.0],[64.0,-20.0],[65.0,-19.0],[66.0,-19.0],[67.0,-19.0],[68.0,-19.0],[69.0,-18.0],[70.0,-18.0],[71.0,-17.0],[70.0,-16.0],[69.0,-15.0],[69.0,-14.0],[68.0,-13.0],[67.0,-13.0],[67.0,-12.0],[67.0,-11.0],[66.0,-10.0],[65.0,-9.0],[64.0,-9.0],[64.0,-8.0],[64.0,-7.0],[64.0,-6.0],[64.0,-5.0],[64.0,-4.0],[64.0,-3.0],[65.0,-3.0],[66.0,-3.0],[67.0,-3.0],[68.0,-3.0]]}];
+let SOURCE = FISH.find(f=>f.id==="kk257"), MR=10, MB=10; const TAU=Math.PI*2;
+const stages = [
+  {start:0, name:"Mass", title:"Center of mass", text:"Concentrate the mass at its centroid."},
+  {start:7, name:"Center", title:"Translate to the origin", text:"Move the centroid to the origin."},
+  {start:11, name:"Scale", title:"Normalize the shape", text:"Scale the outline to fit the unit circle."},
+  {start:15, name:"Rays", title:"Equal-angle radial sampling", text:"Keep the first intersection of each equally spaced ray."},
+  {start:23, name:"Polygon", title:"Reconstruct the radial polygon", text:"Join the radial samples into a polygon."},
+  {start:27, name:"Radial sketch", title:"Build the radial sketch", text:"Aggregate cyclic differences of radial lengths, lag by lag."},
+  {start:34, name:"Return", title:"Return to the outline", text:"Keep the radial sketch; prepare the boundary samples."},
+  {start:37, name:"Boundary", title:"Equal-arclength boundary sampling", text:"Sample the original outline at equal arc-length intervals."},
+  {start:43, name:"Chords", title:"Connect successive boundary samples", text:"Form a directed chord between every consecutive pair."},
+  {start:47, name:"Directions", title:"Compute unit directions", text:"Normalize the chords to unit length (shown at one common scale)."},
+  {start:51, name:"Boundary sketch", title:"Build the boundary sketch", text:"Aggregate distances between unit directions, lag by lag."},
+  {start:57, name:"Rotation", title:"Rotate the shape, keep the sketches", text:"Rotate the outline and sampling frame; both sketches stay fixed."}
+];
+const END = 71;
+const T={rays:15,poly:23,radial:27,return:34,boundary:37,chords:43,directions:47,buildBoundary:51,rotate:57};
+const COLORS = {outline:"#ffffff", mass:"#afe1e3", radial:"#78dedb", boundary:"#f5bc84", muted:"#7894ac"};
+const clamp = x => Math.max(0,Math.min(1,x));
+const smooth = x => { x=clamp(x); return x*x*(3-2*x); };
+const lerp = (a,b,t) => a+(b-a)*t;
+const add = (a,b) => [a[0]+b[0],a[1]+b[1]];
+const sub = (a,b) => [a[0]-b[0],a[1]-b[1]];
+const mul = (a,s) => [a[0]*s,a[1]*s];
+const norm = a => Math.hypot(a[0],a[1]);
+const cross = (a,b) => a[0]*b[1]-a[1]*b[0];
+const mix = (a,b,t) => [lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+function rotate(p,angle) {
+  const c=Math.cos(angle), s=Math.sin(angle);
+  return [c*p[0]-s*p[1],s*p[0]+c*p[1]];
+}
+function centroid(points) {
+  let a=0,x=0,y=0;
+  points.forEach((p,i) => {
+    const q=points[(i+1)%points.length], d=cross(p,q);
+    a+=d; x+=(p[0]+q[0])*d; y+=(p[1]+q[1])*d;
+  });
+  if (Math.abs(a)<1e-12) throw new Error("Degenerate outline");
+  return [x/(3*a), y/(3*a)];
+}
+let center,centered,radius,outline,farthest,rays,radialPoints,boundaryPoints,unitVectors,vr,vb,particles;
+function rayIntersections(points,j,m) {
+  const theta=TAU*j/m, d=[Math.cos(theta),Math.sin(theta)];
+  const hits=[];
+  points.forEach((p,i)=>{
+    const e=sub(points[(i+1)%points.length],p), denominator=cross(d,e);
+    if(Math.abs(denominator)<1e-14)return;
+    const t=cross(p,e)/denominator, a=cross(p,d)/denominator;
+    if(t>=0 && a>=-1e-10 && a<=1+1e-10)hits.push(t);
+  });
+  const unique=hits.sort((a,b)=>a-b).filter((v,i,a)=>i===0||Math.abs(v-a[i-1])>1e-10);
+  if(!unique.length)throw new Error("Ray missed the outline");
+  return {d,hits:unique,r:unique[0],point:mul(d,unique[0])};
+}
+
+function arcSamples(points,m) {
+  const lengths=points.map((p,i)=>norm(sub(points[(i+1)%points.length],p)));
+  const perimeter=lengths.reduce((a,b)=>a+b,0), out=[];
+  let edge=0, passed=0;
+  for(let j=0;j<m;j++){
+    const target=perimeter*j/m;
+    while(edge<lengths.length-1 && passed+lengths[edge]<target){passed+=lengths[edge++];}
+    out.push(mix(points[edge],points[(edge+1)%points.length],(target-passed)/lengths[edge]));
+  }
+  return out;
+}
+
+function directions(points) {
+  return points.map((p,i)=>{
+    const v=sub(points[(i+1)%points.length],p), l=norm(v);
+    if(l<1e-12)throw new Error("Zero boundary chord");
+    return mul(v,1/l);
+  });
+}
+
+function radialSketch(points) {
+  const r=points.map(norm), m=r.length;
+  return r.map((_,k)=>(TAU/m)*r.reduce((sum,v,j)=>sum+Math.exp(r[(j+k)%m]-v),0));
+}
+function boundarySketch(u) {
+  const m=u.length;
+  return Array.from({length:Math.floor(m/2)},(_,i)=>{
+    const k=i+1, full=(TAU/m)*u.reduce((sum,v,j)=>sum+Math.exp(-norm(sub(v,u[(j+k)%m]))),0);
+    return full*(2*k<m?Math.SQRT2:1);
+  });
+}
+
+function maxDifference(a,b) {return Math.max(...a.map((v,i)=>Math.abs(v-b[i])));}
+function inside(p,polygon){
+  let yes=false;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const a=polygon[i],b=polygon[j];
+    if((a[1]>p[1])!==(b[1]>p[1]) && p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;
+  }
+  return yes;
+}
+// A deterministic near-uniform set of equal-area visualization particles.
+function recompute() {
+  center=centroid(SOURCE.points);
+  centered=SOURCE.points.map(p=>sub(p,center));
+  radius=Math.max(...centered.map(norm));
+  outline=centered.map(p=>mul(p,1/radius));
+  farthest=outline.reduce((a,p)=>norm(p)>norm(a)?p:a,outline[0]);
+  rays=Array.from({length:MR},(_,j)=>rayIntersections(outline,j,MR));
+  radialPoints=rays.map(r=>r.point);
+  boundaryPoints=arcSamples(outline,MB);
+  unitVectors=directions(boundaryPoints);
+  vr=radialSketch(radialPoints); vb=boundarySketch(unitVectors);
+  particles=[];
+  for(let y=-1;y<=1;y+=.049)for(let x=-1;x<=1;x+=.049)if(inside([x,y],outline))particles.push([x,y]);
+  const symbolicVector=(symbol,start,dim)=>{
+    const coord=k=>'<span class="coordinate" data-at="'+(k-start)+'"><i>'+symbol+'</i><sub>'+k+'</sub></span>';
+    // Compact notation for larger vectors, explicit entries for short vectors.
+    const tokens=dim<=5?Array.from({length:dim},(_,k)=>coord(start+k)):[coord(start),coord(start+1),'<span class="coordinate" data-at="2">…</span>',coord(start+dim-1)];
+    return '<span class="coordinate" data-at="0">(</span>'+tokens.map((token,i)=>i?'<span class="coordinate" data-at="'+(tokens.length===dim?i:(i===tokens.length-1?dim-1:i))+'">, </span>'+token:token).join("")+'<span class="coordinate" data-at="'+(dim-1)+'">)</span>';
+  };
+  document.getElementById("radialCoordinates").innerHTML=symbolicVector("a",0,MR);
+  document.getElementById("boundaryCoordinates").innerHTML=symbolicVector("b",1,Math.floor(MB/2));
+  document.getElementById("sceneMeta").textContent=SOURCE.id+" · "+MR+" radial + "+MB+" boundary samples";
+}
+const canvas=document.getElementById("plane"), ctx=canvas.getContext("2d");
+let W=0,H=0,S=0,OX=0,OY=0;
+function resize(){
+  const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
+  W=rect.width; H=rect.height;
+  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const compact=W<760;
+  OX=W*(compact?.50:.335); OY=H*(compact?.365:.565);
+  S=compact?Math.min(W/3.0,H/4.8):Math.min(W*.66/3.7,H/3.35);
+  render(time);
+}
+function screen(p){return [OX+p[0]*S,OY-p[1]*S];}
+function path(points,closed=true){
+  if(!points.length)return;
+  ctx.beginPath(); const p=screen(points[0]);ctx.moveTo(p[0],p[1]);
+  points.slice(1).forEach(point=>{const q=screen(point);ctx.lineTo(q[0],q[1]);});
+  if(closed)ctx.closePath();
+}
+function poly(points,stroke,fill,width=1.8){
+  path(points);
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineJoin="round";ctx.stroke();}
+}
+function line(a,b,color,width=1,dash=[]){
+  const p=screen(a),q=screen(b);
+  ctx.save();ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
+}
+function dot(p,r,color,open=false){
+  const q=screen(p);ctx.beginPath();ctx.arc(q[0],q[1],r,0,TAU);
+  if(open){ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();}
+  else {ctx.fillStyle=color;ctx.fill();}
+}
+function label(p,text,color="#a9bac9",size=12,align="left",weight=400){
+  const q=screen(p);ctx.save();ctx.font=weight+" "+size+"px system-ui, sans-serif";ctx.textAlign=align;
+  ctx.textBaseline="middle";ctx.fillStyle=color;ctx.fillText(text,q[0],q[1]);ctx.restore();
+}
+function arrow(a,b,color,width=1.6,head=6){
+  const p=screen(a),q=screen(b),d=sub(q,p),l=norm(d);
+  if(l<1)return;
+  const u=mul(d,1/l),v=[-u[1],u[0]],h=Math.min(l*.45,head);
+  ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width;
+  ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(...q);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(...q);
+  ctx.lineTo(q[0]-h*u[0]+h*.55*v[0],q[1]-h*u[1]+h*.55*v[1]);
+  ctx.lineTo(q[0]-h*u[0]-h*.55*v[0],q[1]-h*u[1]-h*.55*v[1]);
+  ctx.closePath();ctx.fill();ctx.restore();
+}
+function opacity(a,draw){ctx.save();ctx.globalAlpha=clamp(a);draw();ctx.restore();}
+function circle(p,r,color,width=1,dash=[]){
+  const q=screen(p);ctx.save();ctx.setLineDash(dash);ctx.beginPath();ctx.arc(q[0],q[1],r*S,0,TAU);
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
+}
+// Pause briefly on the first element so its label can be read at any m.
+function firstThenRest(t,start,firstDuration,resume,end,count){
+  return (smooth((t-start)/firstDuration)+(count-1)*smooth((t-resume)/(end-resume)))/count;
+}
+function calloutOpacity(t,start,end){
+  return smooth((t-start)/.30)*(1-smooth((t-(end-.42))/.42));
+}
+const activeCallouts=[];
+function callout(anchor,text,color,t,start,end,polygon,preferred,halo=false){
+  const a=calloutOpacity(t,start,end);
+  if(a<=0)return;
+  const p=screen(anchor),small=W<760;
+  const textSize=small?12:15;
+  ctx.save();ctx.font="600 "+textSize+"px system-ui, sans-serif";
+  const width=ctx.measureText(text).width;
+  ctx.restore();
+  const projected=polygon.map(screen);
+  const xs=projected.map(q=>q[0]),ys=projected.map(q=>q[1]);
+  const bounds={left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...ys),bottom:Math.max(...ys)};
+  // Try a few directions and choose a short leader whose text is outside
+  // the actual outline, the step caption, and the symbolic output area.
+  const dirs=[preferred,[1,-.75],[-1,-.75],[1,.75],[-1,.75],[0,-1],[0,1],[1,0],[-1,0]];
+  const caption=document.getElementById("stageCaption"),canvasRect=canvas.getBoundingClientRect();
+  const cr=caption.getBoundingClientRect();
+  const captionRect={left:cr.left-canvasRect.left-10,right:cr.right-canvasRect.left+10,top:cr.top-canvasRect.top-6,bottom:cr.bottom-canvasRect.top+6};
+  const circleLabel=screen([.98,.79]);
+  const circleRect={left:circleLabel[0]-8,right:circleLabel[0]+(small?82:115),top:circleLabel[1]-17,bottom:circleLabel[1]+17};
+  const overlaps=(r,q)=>r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top;
+  const intersectsShape=r=>{
+    if(!overlaps(r,bounds))return false;
+    if(projected.some(q=>q[0]>=r.left&&q[0]<=r.right&&q[1]>=r.top&&q[1]<=r.bottom))return true;
+    return [[r.left,r.top],[r.right,r.top],[r.left,r.bottom],[r.right,r.bottom],[(r.left+r.right)/2,(r.top+r.bottom)/2]].some(q=>inside(q,projected));
+  };
+  let best=null;
+  for(const distance of [33,48,65,85,110,145,185]){
+    for(let di=0;di<dirs.length;di++){
+      const d=dirs[di],len=norm(d),u=mul(d,1/len),tip=add(p,mul(u,distance));
+      const align=u[0]<-.15?"right":u[0]>.15?"left":"center";
+      const tx=tip[0]+(align==="left"?9:align==="right"?-9:0);
+      const ty=tip[1]+(align==="center"?(u[1]<0?-11:11):0);
+      const left=align==="left"?tx:align==="right"?tx-width:tx-width/2;
+      const rect={left:left-5,right:left+width+5,top:ty-textSize*.65-4,bottom:ty+textSize*.65+4};
+      if(rect.left<12||rect.right>(small?W-12:W*.62)||rect.top<13||rect.bottom>(small?H*.685:H-15))continue;
+      if(overlaps(rect,captionRect)||intersectsShape(rect)||overlaps(rect,circleRect)||activeCallouts.some(r=>overlaps(rect,r)))continue;
+      const score=distance+di*3;
+      if(!best||score<best.score)best={tip,tx,ty,align,rect,u,score};
+    }
+    if(best&&best.score<distance+5)break;
+  }
+  if(!best)return;
+  activeCallouts.push(best.rect);
+  const pw=q=>[(q[0]-OX)/S,(OY-q[1])/S];
+  opacity(a,()=>{
+    if(halo)dot(anchor,sampleSize(10)+3,color,true);
+    const growth=smooth((t-start)/.38);
+    const begin=add(p,mul(best.u,halo?8:3));
+    arrow(pw(begin),pw(mix(begin,best.tip,growth)),color,1.6,6);
+    ctx.save();ctx.font="600 "+textSize+"px system-ui,sans-serif";
+    ctx.textAlign=best.align;ctx.textBaseline="middle";ctx.fillStyle=color;
+    ctx.shadowColor="#182a3a";ctx.shadowBlur=5;
+    ctx.globalAlpha*=smooth((t-start-.16)/.30);
+    ctx.fillText(text,best.tx,best.ty);
+    ctx.restore();
+  });
+}
+function drawGrid(){
+  ctx.clearRect(0,0,W,H);
+  const bg=ctx.createRadialGradient(OX,OY,0,OX,OY,Math.max(W,H)*.65);
+  bg.addColorStop(0,"#30485c");bg.addColorStop(1,"#213446");
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  for(let k=-16;k<=16;k++){
+    const x=k*.25;
+    line([x,-H/S],[x,H/S],k%4===0?"#5b7a922b":"#7795a51b",1);
+    line([-W/S,x],[W/S,x],k%4===0?"#5b7a922b":"#7795a51b",1);
+  }
+  const xEdge=((W>=760?W*.605:W)-OX-18)/S,yEdge=(OY-18)/S;
+  line([-(OX-17)/S,0],[xEdge,0],"#9fb4c65c",1.2);
+  line([0,-(H-OY-16)/S],[0,yEdge],"#9fb4c65c",1.2);
+  arrow([xEdge-.065,0],[xEdge,0],"#9fb4c6",1.1,5);
+  arrow([0,yEdge-.065],[0,yEdge],"#9fb4c6",1.1,5);
+  label([xEdge-.055,-.085],"x","#a6b9c9",11,"center");
+  label([.065,yEdge-.04],"y","#a6b9c9",11);
+  dot([0,0],2.3,"#b3c5d3");label([.055,-.075],"0","#a6b9c9",10);
+  for(const i of [-1,1]){
+    line([i,-.022],[i,.022],"#829eb1",1);
+    line([-.022,i],[.022,i],"#829eb1",1);
+    label([i,-.07],String(i),"#90a8ba",10,"center");
+    label([-.07,i],String(i),"#90a8ba",10,"right");
+  }
+}
+function centerMarker(p,a){
+  opacity(a,()=>{
+    circle(p,.065,"#a0e9ec90",1.2);
+    dot(p,4.6,"#c4ffff");
+  });
+}
+function strokeGrowingPolygon(points,progress,color){
+  const n=points.length, k=clamp(progress)*n;
+  for(let i=0;i<Math.min(n,Math.ceil(k));i++) {
+    const s=clamp(k-i);
+    line(points[i],mix(points[i],points[(i+1)%n],s),color,2.1);
+  }
+}
+function sampleSize(m){return Math.max(2.1,Math.min(5,7.2/Math.pow(m/10,.34)));}
+function drawRays(points,angle,progress,alpha=1,extras=false){
+  opacity(alpha,()=>{
+    const k=clamp(progress)*points.length;
+    for(let j=0;j<Math.min(points.length,Math.ceil(k));j++) {
+      const hit=points[j], f=clamp(k-j), active=(f<1);
+      line([0,0],mul(hit,smooth(f)),active?"#c7fff5":"#78dedb8c",active?2.2:1.05);
+      if(f>.92)dot(hit,sampleSize(points.length),"#75eee5");
+      if(extras&&rays[j].hits.length>1&&f>.90){
+        const d=rotate(rays[j].d,angle);
+        line(hit,mul(d,1.04),"#f5bc849c",1.15,[3,4]);
+        rays[j].hits.slice(1).forEach(r=>dot(mul(d,r),3.2,"#f5bc84",true));
+        
+      }
+    }
+  });
+}
+function drawBoundary(points,angle,sampleProgress,chordProgress,unitProgress,alpha=1){
+  opacity(alpha,()=>{
+    const n=points.length,k=clamp(sampleProgress)*n;
+    for(let j=0;j<Math.min(n,Math.ceil(k));j++){
+      opacity(clamp(k-j),()=>dot(points[j],sampleSize(n),COLORS.boundary));
+    }
+    const c=clamp(chordProgress)*n;
+    for(let j=0;j<Math.min(n,Math.ceil(c));j++){
+      const a=points[j],b=points[(j+1)%n],v=rotate(unitVectors[j],angle);
+      const displayLength=Math.min(.24,6.5/MB);
+      const u=clamp(unitProgress*n-j);
+      const target=add(a,mul(v,displayLength));
+      const tip=mix(a,mix(b,target,smooth(u)),smooth(c-j));
+      arrow(a,tip,COLORS.boundary,1.8,6.5);
+    }
+  });
+}
+function highlightRadialLag(points,progress){
+  if(progress>=1)return;
+  const lag=Math.min(points.length-1,Math.floor(progress*points.length));
+  const a=points[0], b=points[lag];
+  const accent="#defeff";
+  opacity(.9,()=>{
+    line([0,0],a,accent,2.7);line([0,0],b,accent,2.7);
+    dot(a,sampleSize(points.length)+2,accent,true);
+    if(lag!==0){dot(b,sampleSize(points.length)+2,accent,true);}
+  });
+}
+function highlightBoundaryLag(points,angle,progress){
+  if(progress>=1)return;
+  const lag=Math.min(Math.floor(points.length/2),1+Math.floor(progress*Math.floor(points.length/2)));
+  const length=Math.min(.24,6.5/MB), accent="#fff0d8";
+  for(const j of [0,lag]){
+    const tail=points[j],tip=add(tail,mul(rotate(unitVectors[j],angle),length));
+    arrow(tail,tip,accent,3,8);dot(tail,sampleSize(points.length)+2,accent,true);
+  }
+}
+function drawRotation(angle){
+  const a=angle; ctx.save();ctx.beginPath();ctx.arc(OX,OY,S*1.10,0,-a,true);
+  ctx.strokeStyle="#abc0d6c7";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  const p=rotate([1.10,0],a), previous=rotate([1.10,0],Math.max(0,a-.06));
+  if(a>.08)arrow(previous,p,"#d7e7f2",1.6,6);
+  label([1.15,1.18],"θ = "+Math.round(a*180/Math.PI)+"°","#d6e3ee",14,"right");
+}
+function scene(t){
+  drawGrid();
+  const translate=smooth((t-7)/4), scale=smooth((t-11)/4);
+  const offset=mix([-.42,.39],[0,0],translate), sz=lerp(1.22,1,scale);
+  const rotation=TAU*smooth((t-T.rotate)/(END-T.rotate));
+  const transform=p=>add(rotate(mul(p,sz),rotation),offset);
+  const current=outline.map(transform);
+  const radial=radialPoints.map(p=>rotate(p,rotation));
+  const boundary=boundaryPoints.map(p=>rotate(p,rotation));
+  const circ=smooth((t-11)/1.2);
+  opacity(circ,()=>{
+    circle([0,0],1,"#98b0c3b5",1.5,[5,6]);
+    label([.98,.79],"‖x‖₂ = 1","#e0edf6",W<760?14:19,"left",750);
+  });
+  poly(current,COLORS.outline,"rgba(156,191,212,.10)",2.15);
+  if(t<7){
+    const gather=smooth((t-1.25)/4.9), fade=1-smooth((t-5.6)/1.15);
+    opacity(smooth(t/.65)*fade,()=>{
+      particles.forEach((p,i)=>{
+        const localLag=.14*Math.sin(i*1.71), q=smooth(clamp((gather+localLag)/(1+Math.max(0,localLag))));
+        dot(transform(mul(p,1-q)),1.75,"#9be3e3");
+      });
+    });
+    centerMarker(offset,smooth((t-3.05)/2.6));
+  } else if(t<15) {
+    centerMarker(offset,1);
+  }
+  if(t>=7&&t<11){
+    opacity(1-smooth((t-10)/1),()=>arrow([-.42,.39],[0,0],"#bacbd5",1.6,7));
+  }
+  if(t>=11&&t<15.3){
+    const far=transform(farthest);
+    opacity(1-smooth((t-14.4)/.9),()=>{
+      line([0,0],far,"#d8e9f1ad",1.7,[4,3]);dot(far,4.5,"#e4f8ff");
+      label([1.20,-1.1],"radius = "+sz.toFixed(2),"#dce9f2",12,"right");
+    });
+  }
+  // Complete the radial construction first, then return to the original
+  // outline. Boundary sampling is independent; it never uses radial points.
+  const radialProgress=smooth((t-T.radial)/(T.return-T.radial-0.75));
+  const boundaryProgress=smooth((t-T.buildBoundary)/(T.rotate-T.buildBoundary-0.75));
+  let radialAlpha=t<T.return?1:1-smooth((t-T.return)/2.3);
+  let boundaryAlpha=t<T.boundary?0:1;
+  if(t>=T.rotate){
+    // During rotation, alternate the two sampling frames instead of
+    // superimposing the cyan rays and amber chords. Both vectors remain fixed.
+    const rt=t-T.rotate;
+    boundaryAlpha=1-smooth((rt-4.5)/1.2);
+    radialAlpha=smooth((rt-6.0)/1.2);
+  }
+  if(t>=T.rays && radialAlpha>0){
+    const p=firstThenRest(t,T.rays,.95,18.5,T.poly,MR);
+    drawRays(radial,rotation,p,radialAlpha,t<T.return);
+    if(t>=T.poly)opacity(radialAlpha,()=>{
+      strokeGrowingPolygon(radial,firstThenRest(t,T.poly,.75,25.15,T.radial,MR),COLORS.radial);
+      if(t>=T.radial)poly(radial,null,"rgba(120,222,219,.055)");
+      if(t>=T.radial && t<T.return)highlightRadialLag(radial,radialProgress);
+    });
+  }
+  if(t>=T.boundary && boundaryAlpha>0){
+    const p=firstThenRest(t,T.boundary,.6,39.35,T.chords,MB);
+    const chords=firstThenRest(t,T.chords,.65,45.25,T.directions,MB);
+    const unit=firstThenRest(t,T.directions,.75,49.25,T.buildBoundary,MB);
+    drawBoundary(boundary,rotation,p,chords,unit,boundaryAlpha);
+    if(t>=T.buildBoundary && t<T.rotate)highlightBoundaryLag(boundary,rotation,boundaryProgress);
+  }
+  if(t>=T.rotate)drawRotation(rotation);
+  if(W>=760 && t>=T.radial) {
+    const px=(x,y)=>[(x-OX)/S,(OY-y)/S];
+    const from=[1.16,0];
+    for(const [start,y,c] of [[T.radial,.39,COLORS.radial],[T.buildBoundary,.66,COLORS.boundary]]) {
+      const a=smooth((t-start)/1.5);
+      opacity(a,()=>{
+        const end=px(W*.625,H*y);
+        const mid=[(from[0]+end[0])*.5,end[1]];
+        const q=mix(mid,end,smooth(a));
+        const startPoint=[from[0],y<.5?.27:-.27];
+        line(startPoint,mid,c+"90",1.3);
+        arrow(mid,q,c,1.5,7);
+      });
+    }
+  }
+  dot([0,0],3.2,"#d5eef3");
+  activeCallouts.length=0;
+  const CYAN="#a6fff4", AMBER="#ffcd9d";
+  callout(offset,"Centroid c","#def7ff",t,4.25,6.85,current,[0,-1],true);
+  const firstRayProgress=clamp(firstThenRest(t,T.rays,.95,18.5,T.poly,MR)*MR);
+  callout(mul(radial[0],.60*smooth(firstRayProgress)),"First ray",CYAN,t,15.55,16.75,current,[.4,1]);
+  callout(radial[0],"Radial sample p₀",CYAN,t,16.75,18.5,current,[.8,-.75],true);
+  callout(mix(radial[0],radial[1],.5),"Polygon edge",CYAN,t,23.65,25.15,current,[.6,-1]);
+  callout(boundary[0],"Boundary sample q₀",AMBER,t,37.6,39.35,current,[.25,-1],true);
+  callout(mix(boundary[0],boundary[1],.58),"Chord q₁ − q₀",AMBER,t,43.65,45.25,current,[.25,-1]);
+  const firstDirectionTip=add(boundary[0],mul(unitVectors[0],Math.min(.24,6.5/MB)));
+  callout(firstDirectionTip,"Unit vector u₀",AMBER,t,47.75,49.25,current,[.25,-1]);
+  return rotation;
+}
+const fishSelect=document.getElementById("fish"),radialSelect=document.getElementById("mr"),boundarySelect=document.getElementById("mb");
+const query=new URLSearchParams(location.search);
+FISH.forEach((fish,i)=>{
+  const option=document.createElement("option");option.value=fish.id;
+  option.textContent=fish.id;fishSelect.appendChild(option);
+});
+function validResolution(raw,def){
+  const n=Number(raw);
+  return raw!==null&&raw!==""&&Number.isFinite(n)?Math.max(4,Math.min(512,Math.round(n))):def;
+}
+if(FISH.some(f=>f.id===query.get("fish")))SOURCE=FISH.find(f=>f.id===query.get("fish"));
+fishSelect.value=SOURCE.id;
+for(const [select,key,def] of [[radialSelect,"mr",10],[boundarySelect,"mb",10]]) {
+  const requested=query.get(key);
+  select.value=validResolution(requested,def);
+}
+MR=Number(radialSelect.value); MB=Number(boundarySelect.value);
+recompute();
+const play=document.getElementById("play"), scrub=document.getElementById("scrub");
+const chapters=document.getElementById("chapters");
+stages.forEach((stage,i)=>{
+  const button=document.createElement("button");button.className="chapter";button.textContent=stage.name;button.type="button";
+  button.title=stage.title;button.onclick=()=>seek(stage.start);chapters.appendChild(button);
+});
+function timeString(t){return Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");}
+function currentStage(t){let i=0;for(let j=1;j<stages.length;j++)if(t>=stages[j].start)i=j;return i;}
+let time=0, playing=true, previous=performance.now(), stageIndex=-1,lastCheck=-1;
+function setPlaying(value){
+  playing=value;previous=performance.now();
+  play.innerHTML=playing?"❚❚ &nbsp;Pause":(time>=END?"↻ &nbsp;Replay":"▶ &nbsp;Play");
+  play.setAttribute("aria-label",playing?"Pause animation":"Play animation");
+}
+function seek(t){time=Math.max(0,Math.min(END,Number(t)));setPlaying(false);render(time);}
+function render(t){
+  if(!W||!H)return;
+  const angle=scene(t);
+  const i=currentStage(t);
+  if(i!==stageIndex){
+    stageIndex=i;document.getElementById("stepTag").textContent=String(i+1).padStart(2,"0")+" / "+String(stages.length).padStart(2,"0");
+    document.getElementById("stageTitle").textContent=stages[i].title;
+    document.getElementById("stageText").textContent=stages[i].text;
+    Array.from(chapters.children).forEach((b,k)=>b.classList.toggle("active",k===i));
+  }
+  document.getElementById("radialLegend").style.opacity=t>=15?1:.35;
+  document.getElementById("boundaryLegend").style.opacity=t>=T.boundary?1:.35;
+  const elapsed=t-stages[i].start;
+  const next=i<stages.length-1?stages[i+1].start:END;
+  const captionFade=smooth((elapsed+.15)/.35)*(1-smooth((elapsed-Math.min(3.3,next-stages[i].start-1))/.9));
+  document.getElementById("stageCaption").style.opacity=captionFade;
+  const reveal=(container,progress,count)=>{
+    const n=progress*count;
+    for(const token of container.querySelectorAll(".coordinate")){
+      token.style.opacity=smooth(clamp(n-Number(token.dataset.at)));
+    }
+  };
+  document.getElementById("radialSymbol").style.opacity=smooth((t-T.radial)/.7);
+  document.getElementById("boundarySymbol").style.opacity=smooth((t-T.buildBoundary)/.7);
+  reveal(document.getElementById("radialCoordinates"),smooth((t-T.radial)/(T.return-T.radial-.75)),MR);
+  reveal(document.getElementById("boundaryCoordinates"),smooth((t-T.buildBoundary)/(T.rotate-T.buildBoundary-.75)),Math.floor(MB/2));
+  const invariantFade=smooth((t-T.rotate-.1)/1.4);
+  const radialInvariant=document.getElementById("radialInvariant"), boundaryInvariant=document.getElementById("boundaryInvariant");
+  radialInvariant.style.opacity=invariantFade;
+  boundaryInvariant.style.opacity=invariantFade;
+  document.getElementById("samplingNote").style.opacity=invariantFade;
+  // The symbolic equalities are verified against the actually rotated samples.
+  // Recompute on a time grid to keep dense-sampling playback smooth.
+  if(t>=T.rotate && Math.floor(t*8)!==lastCheck) {
+    lastCheck=Math.floor(t*8);
+    const dr=maxDifference(vr,radialSketch(radialPoints.map(p=>rotate(p,angle))));
+    const db=maxDifference(vb,boundarySketch(directions(boundaryPoints.map(p=>rotate(p,angle)))));
+    radialInvariant.querySelector(".fixed").textContent=dr<1e-10?"✓ Unchanged":"Check";
+    boundaryInvariant.querySelector(".fixed").textContent=db<1e-10?"✓ Unchanged":"Check";
+  }
+  scrub.value=String(t);scrub.style.setProperty("--pos",(100*t/END)+"%");
+  document.getElementById("timeReadout").textContent=timeString(t)+" / "+timeString(END);
+}
+play.onclick=()=>{if(time>=END)time=0;setPlaying(!playing);render(time);};
+document.getElementById("restart").onclick=()=>{time=0;setPlaying(true);render(time);};
+scrub.addEventListener("input",()=>seek(scrub.value));
+function updateSettings(){
+  SOURCE=FISH.find(f=>f.id===fishSelect.value);
+  MR=validResolution(radialSelect.value,MR);MB=validResolution(boundarySelect.value,MB);
+  radialSelect.value=MR; boundarySelect.value=MB;
+  recompute();lastCheck=-1;render(time);
+}
+[fishSelect,radialSelect,boundarySelect].forEach(el=>el.addEventListener("change",updateSettings));
+
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"&&!["BUTTON","INPUT"].includes(document.activeElement.tagName)){
+    e.preventDefault();play.click();
+  }
+});
+new ResizeObserver(resize).observe(canvas);
+const initial=new URLSearchParams(location.search).get("t");
+if(initial!==null && Number.isFinite(Number(initial))){time=Math.max(0,Math.min(END,Number(initial)));setPlaying(false);}
+function frame(now){
+  if(playing){time=Math.min(END,time+Math.min(.1,(now-previous)/1000));render(time);if(time>=END)setPlaying(false);}
+  previous=now;requestAnimationFrame(frame);
+}
+// Expose a compact numerical diagnostic for verifying the standalone artifact.
+window.sketchDiagnostics = () => ({
+  fish:SOURCE.id, centroid:center, normalizedRadius:Math.max(...outline.map(norm)),
+  radialCount:radialPoints.length, boundaryCount:boundaryPoints.length,
+  multiHitRays:rays.filter(r=>r.hits.length>1).length,
+  radial:vr.slice(), boundary:vb.slice(), time,
+  radialError:maxDifference(vr,radialSketch(radialPoints.map(p=>rotate(p,1.234)))),
+  boundaryError:maxDifference(vb,boundarySketch(directions(boundaryPoints.map(p=>rotate(p,1.234)))))
+});
+resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
