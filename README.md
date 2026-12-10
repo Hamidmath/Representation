@@ -1,5 +1,7 @@
 ## How our representation works
 
+**Paper:** [Rotation-Invariant Sketches for Cyclic Signals and Shape Comparison](https://arxiv.org/abs/2605.27498v2)
+
 [Open the interactive demonstration](https://hamidmath.github.io/Representation/)
 
 ## Quick start
